@@ -8,7 +8,9 @@ import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.networking.packet.S2CCallingCardDataPacket;
 import com.whitefood.moderncod.networking.packet.S2CImageDataSyncPacket;
 import com.whitefood.moderncod.networking.packet.S2CPlayerImagePacket;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -44,9 +46,16 @@ public final class CallingCardServerHandler {
          return;
       }
       String hash = CallingCard.hash(data);
-      CallingCardStorage.store(hash, data);
+      if (!CallingCardStorage.store(hash, data)) {
+         ModernCodMod.LOGGER.warn("[moderncod] Could not save calling card upload from {}: {}",
+            sender.getGameProfile().getName(), fileName);
+         warn(sender, "服务器无法保存名片，未更换当前名片");
+         return;
+      }
       PlayerImageManager.setPlayerImageHash(sender, hash);
-      CallingCardStorage.enforceLimit(inUseHashes());
+      Set<String> protectedHashes = inUseHashes();
+      protectedHashes.add(hash);
+      CallingCardStorage.enforceLimit(protectedHashes);
       broadcast(sender);
    }
 
@@ -55,6 +64,13 @@ public final class CallingCardServerHandler {
       byte[] data = CallingCardStorage.load(hash);
       if (data != null) {
          ModMessages.sendToPlayer(new S2CCallingCardDataPacket(hash, data), sender);
+      } else {
+         MinecraftServer server = sender.getServer();
+         if (server != null) {
+            repairUnavailableCards(server);
+         }
+         // A stale persistent hash must not leave the client waiting forever for a response.
+         ModMessages.sendToPlayer(new S2CCallingCardDataPacket(hash, new byte[0]), sender);
       }
    }
 
@@ -64,8 +80,10 @@ public final class CallingCardServerHandler {
       if (server == null) {
          return;
       }
+      String subjectHash = PlayerImageManager.getPlayerImageHash(subject);
+      String subjectPath = PlayerImageManager.getPlayerImagePath(subject);
       S2CPlayerImagePacket packet = new S2CPlayerImagePacket(
-         subject.getUUID(), PlayerImageManager.getPlayerImageHash(subject), PlayerImageManager.getPlayerImagePath(subject));
+         subject.getUUID(), subjectHash, subjectPath);
       for (ServerPlayer player : server.getPlayerList().getPlayers()) {
          ModMessages.sendToPlayer(packet, player);
       }
@@ -73,18 +91,40 @@ public final class CallingCardServerHandler {
 
    /** Sends the target their own card plus every other online player's card (on join). */
    public static void syncTo(ServerPlayer target) {
-      ModMessages.sendToPlayer(new S2CImageDataSyncPacket(
-         target.getUUID(), PlayerImageManager.getPlayerImageHash(target), PlayerImageManager.getPlayerImagePath(target)), target);
       MinecraftServer server = target.getServer();
       if (server == null) {
          return;
       }
+      String targetHash = PlayerImageManager.getPlayerImageHash(target);
+      if (CallingCard.isCustom(targetHash) && !CallingCardStorage.exists(targetHash)) {
+         PlayerImageManager.setPlayerImage(target, CallingCard.DEFAULT_IMAGE.getPath());
+      }
+      repairUnavailableCards(server);
+      ModMessages.sendToPlayer(new S2CImageDataSyncPacket(
+         target.getUUID(), PlayerImageManager.getPlayerImageHash(target), PlayerImageManager.getPlayerImagePath(target)), target);
+      S2CPlayerImagePacket targetPacket = new S2CPlayerImagePacket(
+         target.getUUID(), PlayerImageManager.getPlayerImageHash(target), PlayerImageManager.getPlayerImagePath(target));
       for (ServerPlayer other : server.getPlayerList().getPlayers()) {
-         if (other == target) {
-            continue;
+         if (other != target) {
+            // The existing clients need the new player's metadata as well.
+            ModMessages.sendToPlayer(targetPacket, other);
          }
          ModMessages.sendToPlayer(new S2CPlayerImagePacket(
             other.getUUID(), PlayerImageManager.getPlayerImageHash(other), PlayerImageManager.getPlayerImagePath(other)), target);
+      }
+   }
+
+   private static void repairUnavailableCards(MinecraftServer server) {
+      List<ServerPlayer> repaired = new ArrayList<>();
+      for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+         String hash = PlayerImageManager.getPlayerImageHash(player);
+         if (CallingCard.isCustom(hash) && !CallingCardStorage.exists(hash)) {
+            PlayerImageManager.setPlayerImage(player, CallingCard.DEFAULT_IMAGE.getPath());
+            repaired.add(player);
+         }
+      }
+      for (ServerPlayer subject : repaired) {
+         broadcast(subject);
       }
    }
 

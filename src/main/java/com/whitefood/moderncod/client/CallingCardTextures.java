@@ -52,13 +52,29 @@ public final class CallingCardTextures {
       return SIZES.get(hash);
    }
 
+   /** Releases all dynamic textures when the client leaves a server or integrated world. */
+   public static synchronized void clear() {
+      Minecraft minecraft = Minecraft.getInstance();
+      for (ResourceLocation location : TEXTURES.values()) {
+         try {
+            minecraft.getTextureManager().release(location);
+         } catch (RuntimeException e) {
+            ModernCodMod.LOGGER.debug("[moderncod] Failed to release calling card texture {}: {}",
+               location, e.toString());
+         }
+      }
+      TEXTURES.clear();
+      SIZES.clear();
+      ANIMATED.clear();
+   }
+
    /**
     * Validates, decodes and registers {@code data} under {@code hash}.
     *
     * @return {@code true} on success (or when already loaded)
     */
    public static synchronized boolean register(String hash, byte[] data) {
-      if (!CallingCard.isCustom(hash)) {
+      if (!CallingCard.isValidHash(hash) || data == null) {
          return false;
       }
       if (TEXTURES.containsKey(hash)) {
@@ -67,6 +83,10 @@ public final class CallingCardTextures {
       String error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
       if (error != null) {
          ModernCodMod.LOGGER.warn("[moderncod] Refusing calling card {}: {}", hash, error);
+         return false;
+      }
+      if (!hash.equals(CallingCard.hash(data))) {
+         ModernCodMod.LOGGER.warn("[moderncod] Refusing calling card with mismatched hash {}", hash);
          return false;
       }
       try {
@@ -129,9 +149,18 @@ public final class CallingCardTextures {
    private static NativeImage readStill(byte[] data) throws Exception {
       if (ImageBytes.isWebp(data)) {
          DecodedWebP decoded = WebPDecoder.decode(data);
-         int length = decoded.width * decoded.height * 4;
+         long pixelCount = (long)decoded.width * decoded.height;
+         if (decoded.width <= 0 || decoded.height <= 0
+            || decoded.width > CallingCard.MAX_DIMENSION || decoded.height > CallingCard.MAX_DIMENSION
+            || pixelCount > Integer.MAX_VALUE / 4) {
+            return null;
+         }
+         int length = (int)pixelCount * 4;
          byte[] rgba = new byte[length];
          ByteBuffer buffer = decoded.rgba;
+         if (buffer.capacity() < length) {
+            return null;
+         }
          for (int i = 0; i < length; i++) {
             rgba[i] = buffer.get(i);
          }
@@ -140,7 +169,13 @@ public final class CallingCardTextures {
       // NOTE: NativeImage.read(byte[]) copies through LWJGL's fixed-size MemoryStack and throws
       // OutOfMemoryError("Out of stack space.") for data larger than ~64 KB. The InputStream
       // overload allocates on the native heap instead, so it is safe for full-size cards.
-      return NativeImage.read(new ByteArrayInputStream(data));
+      NativeImage image = NativeImage.read(new ByteArrayInputStream(data));
+      if (image.getWidth() <= 0 || image.getHeight() <= 0
+         || image.getWidth() > CallingCard.MAX_DIMENSION || image.getHeight() > CallingCard.MAX_DIMENSION) {
+         image.close();
+         return null;
+      }
+      return image;
    }
 
    private static NativeImage toNativeImage(int width, int height, byte[] rgba) {

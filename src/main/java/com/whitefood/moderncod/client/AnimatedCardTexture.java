@@ -20,7 +20,7 @@ public class AnimatedCardTexture extends AbstractTexture {
       this.frames = frames;
       this.durations = durations;
       this.index = 0;
-      this.nextSwitch = System.currentTimeMillis() + durations[0];
+      this.nextSwitch = System.currentTimeMillis() + Math.max(1, durations[0]);
       // Allocate the GL texture storage first: without this the texture has no backing store and
       // samples as nothing. DynamicTexture does exactly the same in its constructor.
       TextureUtil.prepareImage(this.getId(), frames[0].getWidth(), frames[0].getHeight());
@@ -48,7 +48,7 @@ public class AnimatedCardTexture extends AbstractTexture {
       int next = (this.index + 1) % this.frames.length;
       this.uploadFrame(next);
       this.index = next;
-      this.nextSwitch = now + this.durations[next];
+      this.nextSwitch = now + Math.max(1, this.durations[next]);
    }
 
    private void uploadFrame(int frame) {

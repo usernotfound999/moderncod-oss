@@ -12,6 +12,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -30,6 +32,7 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public abstract class BaseItemShield extends Item implements GeoItem {
+   public static final float MAX_ABSORPTION = 60.0F;
    private static final RawAnimation USE_ANIM = RawAnimation.begin().thenPlay("use");
    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
    private static final RawAnimation DRAW_ANIM = RawAnimation.begin().thenPlay("draw");
@@ -59,6 +62,17 @@ public abstract class BaseItemShield extends Item implements GeoItem {
    protected abstract void onUseCompleted(Level var1, Player var2, ItemStack var3);
 
    public abstract String getNBTKey();
+
+   /**
+    * Vanilla clamps absorption to {@link Attributes#MAX_ABSORPTION}. The default player value is
+    * zero, so the shield must provide its capacity before setting the shield amount.
+    */
+   protected static void ensureAbsorptionCapacity(Player player) {
+      AttributeInstance attribute = player.getAttribute(Attributes.MAX_ABSORPTION);
+      if (attribute != null && attribute.getBaseValue() < MAX_ABSORPTION) {
+         attribute.setBaseValue(MAX_ABSORPTION);
+      }
+   }
 
    public void registerControllers(ControllerRegistrar controllers) {
       controllers.add(
@@ -120,6 +134,7 @@ public abstract class BaseItemShield extends Item implements GeoItem {
          return InteractionResultHolder.success(stack);
       }
 
+      ensureAbsorptionCapacity(player);
       if (!this.canStartUsing(player)) {
          return InteractionResultHolder.fail(stack);
       }

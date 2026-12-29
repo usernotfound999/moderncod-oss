@@ -13,16 +13,17 @@ public class ItemShield extends BaseItemShield {
 
    @Override
    public boolean canStartUsing(Player player) {
-      return player.getAbsorptionAmount() < 60.0F;
+      return player.getAbsorptionAmount() < MAX_ABSORPTION;
    }
 
    @Override
    protected void onUseCompleted(Level world, Player player, ItemStack stack) {
-      if (player.getAbsorptionAmount() < 60.0F) {
-         player.setAbsorptionAmount(60.0F);
-         if (!player.getAbilities().instabuild) {
-            stack.shrink(1);
-         }
+       ensureAbsorptionCapacity(player);
+       if (player.getAbsorptionAmount() < MAX_ABSORPTION) {
+          player.setAbsorptionAmount(MAX_ABSORPTION);
+          if (!player.getAbilities().instabuild) {
+             stack.shrink(1);
+          }
       }
    }
 

@@ -6,6 +6,7 @@ import com.tacz.guns.api.item.IGun;
 import com.whitefood.moderncod.command.OpenImageUICommands;
 import com.whitefood.moderncod.event.custom.CallingCardServerHandler;
 import com.whitefood.moderncod.event.custom.KillStreakTrackerHandler;
+import com.whitefood.moderncod.event.custom.PlayerImageManager;
 import com.whitefood.moderncod.gameroom.command.FpsCommand;
 import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.networking.packet.S2CArmorBrokenIndicatorPacket;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.server.command.ConfigCommand;
@@ -150,6 +152,14 @@ public class ModEvents {
          if (!event.getLevel().isClientSide() && event.getEntity() instanceof ServerPlayer newPlayer) {
             CallingCardServerHandler.syncTo(newPlayer);
          }
+      }
+   }
+
+   @SubscribeEvent
+   public static void onPlayerClone(PlayerEvent.Clone event) {
+      PlayerImageManager.copyTo(event.getOriginal(), event.getEntity());
+      if (event.getEntity() instanceof ServerPlayer replacement) {
+         CallingCardServerHandler.syncTo(replacement);
       }
    }
 }

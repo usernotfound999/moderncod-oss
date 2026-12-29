@@ -23,27 +23,37 @@ public class PlayerImageManager {
    public static String getPlayerImageHash(Player player) {
       CompoundTag data = player.getPersistentData();
       String hash = data.getString(TAG_IMAGE_HASH);
-      return hash != null ? hash : CallingCard.NO_HASH;
+      return CallingCard.isValidHash(hash) ? hash : CallingCard.NO_HASH;
    }
 
    /** @return the built-in resource path, falling back to the default image. */
    public static String getPlayerImagePath(Player player) {
       CompoundTag data = player.getPersistentData();
       String path = data.getString(TAG_IMAGE_PATH);
-      return path == null || path.isEmpty() ? DEFAULT_IMAGE.getPath() : path;
+      return CallingCard.normalizeBuiltinPath(path);
    }
 
    /** Equips a built-in resource and clears any custom hash. */
    public static void setPlayerImage(Player player, String imagePath) {
       CompoundTag data = player.getPersistentData();
-      data.putString(TAG_IMAGE_PATH, imagePath != null && !imagePath.isEmpty() ? imagePath : DEFAULT_IMAGE.getPath());
+      data.putString(TAG_IMAGE_PATH, CallingCard.normalizeBuiltinPath(imagePath));
       data.putString(TAG_IMAGE_HASH, CallingCard.NO_HASH);
    }
 
    /** Equips a custom image (by hash) and resets the built-in path to the default. */
    public static void setPlayerImageHash(Player player, String hash) {
       CompoundTag data = player.getPersistentData();
-      data.putString(TAG_IMAGE_HASH, hash != null ? hash : CallingCard.NO_HASH);
+      data.putString(TAG_IMAGE_HASH, CallingCard.isValidHash(hash) ? hash : CallingCard.NO_HASH);
       data.putString(TAG_IMAGE_PATH, DEFAULT_IMAGE.getPath());
+   }
+
+   /** Copies the calling-card selection when NeoForge creates a replacement player entity. */
+   public static void copyTo(Player original, Player replacement) {
+      String hash = getPlayerImageHash(original);
+      if (CallingCard.isCustom(hash)) {
+         setPlayerImageHash(replacement, hash);
+      } else {
+         setPlayerImage(replacement, getPlayerImagePath(original));
+      }
    }
 }

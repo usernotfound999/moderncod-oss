@@ -10,6 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Server -> client: raw bytes of a custom calling card the client requested. */
 public class S2CCallingCardDataPacket implements CustomPacketPayload {
+   private static final int MAX_UPLOAD_PACKET_BYTES = 10 * 1024 * 1024;
    public static final CustomPacketPayload.Type<S2CCallingCardDataPacket> TYPE = new CustomPacketPayload.Type<>(
       ResourceLocation.fromNamespaceAndPath("moderncod", "calling_card_data")
    );
@@ -27,7 +28,7 @@ public class S2CCallingCardDataPacket implements CustomPacketPayload {
 
    public S2CCallingCardDataPacket(RegistryFriendlyByteBuf buffer) {
       this.hash = buffer.readUtf();
-      this.data = buffer.readByteArray();
+      this.data = buffer.readByteArray(MAX_UPLOAD_PACKET_BYTES);
    }
 
    public void toBytes(RegistryFriendlyByteBuf buffer) {
@@ -50,8 +51,10 @@ public class S2CCallingCardDataPacket implements CustomPacketPayload {
 
    public static void handle(S2CCallingCardDataPacket msg, IPayloadContext ctx) {
       ctx.enqueueWork(() -> {
-         if (CallingCardTextures.register(msg.hash, msg.data)) {
+         if (msg.data != null && msg.data.length > 0 && CallingCardTextures.register(msg.hash, msg.data)) {
             ClientImageDataManager.onTextureLoaded(msg.hash);
+         } else {
+            ClientImageDataManager.onTextureUnavailable(msg.hash);
          }
       });
    }

@@ -23,9 +23,35 @@ public final class CallingCard {
       return hash != null && !hash.isEmpty();
    }
 
+   /** Returns whether a value is a lower-case SHA-256 hash used by the card cache. */
+   public static boolean isValidHash(String hash) {
+      if (hash == null || hash.length() != 64) {
+         return false;
+      }
+      for (int i = 0; i < hash.length(); i++) {
+         char c = hash.charAt(i);
+         if ((c < '0' || c > '9') && (c < 'a' || c > 'f')) {
+            return false;
+         }
+      }
+      return true;
+   }
+
+   /**
+    * Keeps built-in card paths inside this mod's GUI asset directory. This also makes corrupted or
+    * untrusted metadata fall back to a known resource instead of constructing an unsafe path.
+    */
+   public static String normalizeBuiltinPath(String path) {
+      if (path == null || path.isEmpty() || !path.startsWith("textures/gui/")
+         || !path.endsWith(".png") || path.contains("..") || path.indexOf('\\') >= 0) {
+         return DEFAULT_IMAGE.getPath();
+      }
+      return path;
+   }
+
    /** Texture location of a built-in calling card, e.g. {@code moderncod:textures/gui/image4.png}. */
    public static ResourceLocation builtinTexture(String path) {
-      return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
+      return ResourceLocation.fromNamespaceAndPath(NAMESPACE, normalizeBuiltinPath(path));
    }
 
    /** Synthetic texture location a custom card is registered under at runtime. */

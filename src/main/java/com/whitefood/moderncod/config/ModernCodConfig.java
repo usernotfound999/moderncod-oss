@@ -34,7 +34,8 @@ public final class ModernCodConfig {
          .comment("Maximum size (in MB) the server-side calling card cache may use on disk.")
          .defineInRange("maxCacheMb", 256, 1, 10240);
       MAX_WEBP_FRAMES = builder
-         .comment("Maximum number of frames kept from an animated WebP calling card.")
+         .comment("Maximum number of frames kept from an animated WebP calling card.",
+            "The decoder also applies a hard 64 MiB RGBA memory limit.")
          .defineInRange("maxWebpFrames", 120, 1, 512);
       builder.pop();
       SPEC = builder.build();

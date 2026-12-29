@@ -34,7 +34,7 @@ public class ClientImageDataManager {
 
    /** Equips a custom image; requests the bytes from the server when not cached locally yet. */
    public static void setCustom(UUID uuid, String hash) {
-      if (!CallingCard.isCustom(hash)) {
+      if (!CallingCard.isValidHash(hash)) {
          setBuiltin(uuid, CallingCard.DEFAULT_IMAGE.getPath());
          return;
       }
@@ -43,6 +43,8 @@ public class ClientImageDataManager {
          playerTextures.put(uuid, location);
          pendingHashes.remove(uuid);
       } else {
+         // Do not keep showing a previous player's card while this one is being fetched.
+         playerTextures.put(uuid, CallingCard.DEFAULT_IMAGE);
          pendingHashes.put(uuid, hash);
          request(hash);
       }
@@ -83,6 +85,21 @@ public class ClientImageDataManager {
       requestedHashes.remove(hash);
    }
 
+   /**
+    * Resolves players waiting for a card that the server could not provide. Keeping a requested
+    * hash in the pending map would make every future render wait forever.
+    */
+   public static void onTextureUnavailable(String hash) {
+      pendingHashes.entrySet().removeIf(entry -> {
+         if (entry.getValue().equals(hash)) {
+            playerTextures.put(entry.getKey(), CallingCard.DEFAULT_IMAGE);
+            return true;
+         }
+         return false;
+      });
+      requestedHashes.remove(hash);
+   }
+
    public static void clear() {
       playerTextures.clear();
       pendingHashes.clear();
@@ -91,7 +108,12 @@ public class ClientImageDataManager {
 
    private static void request(String hash) {
       if (requestedHashes.add(hash)) {
-         ModMessages.sendToServer(new C2SRequestCallingCardPacket(hash));
+         try {
+            ModMessages.sendToServer(new C2SRequestCallingCardPacket(hash));
+         } catch (RuntimeException e) {
+            requestedHashes.remove(hash);
+            onTextureUnavailable(hash);
+         }
       }
    }
 }

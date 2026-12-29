@@ -100,13 +100,14 @@ public final class ImageBytes {
       while (pos + 8 <= data.length) {
          String fourCc = fourCc(data, pos);
          int size = readIntLE(data, pos + 4);
-         if (size < 0) {
-            return null;
-         }
-         int start = pos + 8;
-         if (start + size > data.length) {
-            size = data.length - start;
-         }
+          if (size < 0) {
+             return null;
+          }
+          int start = pos + 8;
+          long end = (long)start + size;
+          if (end > data.length) {
+             size = data.length - start;
+          }
          if ("VP8X".equals(fourCc)) {
             if (size < 10) {
                return null;
@@ -128,7 +129,7 @@ public final class ImageBytes {
             int header = readIntLE(data, start + 1);
             return new int[]{(1 + header) & 0x3FFF, (1 + (header >>> 14)) & 0x3FFF};
          }
-         pos = start + size + (size & 1);
+          pos = (int)((long)start + size + (size & 1));
       }
       return null;
    }

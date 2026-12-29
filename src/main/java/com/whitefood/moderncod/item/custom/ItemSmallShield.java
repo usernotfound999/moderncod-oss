@@ -13,14 +13,15 @@ public class ItemSmallShield extends BaseItemShield {
 
    @Override
    public boolean canStartUsing(Player player) {
-      return player.getAbsorptionAmount() < 60.0F;
+      return player.getAbsorptionAmount() < MAX_ABSORPTION;
    }
 
    @Override
    protected void onUseCompleted(Level level, Player player, ItemStack stack) {
-      float current = player.getAbsorptionAmount();
-      float newAmount = Math.min(current + 20.0F, 60.0F);
-      player.setAbsorptionAmount(newAmount);
+       ensureAbsorptionCapacity(player);
+       float current = player.getAbsorptionAmount();
+       float newAmount = Math.min(current + 20.0F, MAX_ABSORPTION);
+       player.setAbsorptionAmount(newAmount);
       if (!player.getAbilities().instabuild) {
          stack.shrink(1);
       }

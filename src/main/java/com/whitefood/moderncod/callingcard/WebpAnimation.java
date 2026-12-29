@@ -23,6 +23,8 @@ public final class WebpAnimation {
    public static final int DEFAULT_FRAME_MS = 100;
    /** Hard cap so a hostile/huge animation cannot exhaust memory. */
    public static final int ABSOLUTE_MAX_FRAMES = 512;
+   /** Limit the retained canvas-sized RGBA frames to 64 MiB before NativeImage conversion. */
+   private static final long MAX_DECODED_RGBA_BYTES = 64L * 1024L * 1024L;
 
    public static final class Frame {
       public final int durationMs;
@@ -85,7 +87,8 @@ public final class WebpAnimation {
             break;
          }
          int start = pos + 8;
-         if (start + size > data.length) {
+         long end = (long)start + size;
+         if (end > data.length) {
             break;
          }
          if ("VP8X".equals(fourCc) && size >= 10) {
@@ -109,21 +112,34 @@ public final class WebpAnimation {
             info.noBlend = (flags & 0b0000_0010) != 0;
             info.payloadOffset = start + 16;
             info.payloadLength = size - 16;
-            if (info.width > 0 && info.height > 0 && info.payloadLength > 0) {
+            long right = (long)info.x + info.width;
+            long bottom = (long)info.y + info.height;
+            if (info.width > 0 && info.height > 0 && info.payloadLength > 0
+               && info.x >= 0 && info.y >= 0 && right <= canvasWidth && bottom <= canvasHeight) {
                infos.add(info);
             }
          }
-         pos = start + size + (size & 1);
+         pos = (int)end + (size & 1);
       }
 
       if (canvasWidth <= 0 || canvasHeight <= 0 || infos.isEmpty()) {
          return null;
       }
-      if (infos.size() > limit) {
-         infos = new ArrayList<>(infos.subList(0, limit));
+      long canvasPixels = (long)canvasWidth * canvasHeight;
+      if (canvasWidth > ImageBytes.MAX_DIMENSION || canvasHeight > ImageBytes.MAX_DIMENSION
+         || canvasPixels > Integer.MAX_VALUE || canvasPixels * 4L > MAX_DECODED_RGBA_BYTES) {
+         return null;
+      }
+      long frameBytes = canvasPixels * 4L;
+      int memoryFrameLimit = (int)Math.min((long)limit, MAX_DECODED_RGBA_BYTES / frameBytes);
+      if (memoryFrameLimit < 1) {
+         return null;
+      }
+      if (infos.size() > memoryFrameLimit) {
+         infos = new ArrayList<>(infos.subList(0, memoryFrameLimit));
       }
 
-      int[] canvas = new int[canvasWidth * canvasHeight];
+      int[] canvas = new int[(int)canvasPixels];
       if (background != 0) {
          java.util.Arrays.fill(canvas, background);
       }
@@ -143,12 +159,17 @@ public final class WebpAnimation {
          previous = info;
       }
 
-      return frames.size() > 1 ? new Animation(canvasWidth, canvasHeight, frames) : null;
+      return frames.isEmpty() ? null : new Animation(canvasWidth, canvasHeight, frames);
    }
 
    private static int[] decodeFrame(byte[] data, FrameInfo info) throws Exception {
       byte[] still = wrapAsStillWebp(data, info);
       DecodedWebP decoded = WebPDecoder.decode(still);
+      if (decoded.width != info.width || decoded.height != info.height
+         || (long)decoded.width * decoded.height > Integer.MAX_VALUE
+         || decoded.rgba.capacity() < (long)decoded.width * decoded.height * 4L) {
+         return null;
+      }
       int[] pixels = new int[decoded.width * decoded.height];
       ByteBuffer rgba = decoded.rgba;
       for (int i = 0; i < pixels.length; i++) {

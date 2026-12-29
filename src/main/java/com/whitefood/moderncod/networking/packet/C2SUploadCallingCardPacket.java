@@ -10,6 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Client -> server: upload a custom calling card picked from the config folder. */
 public class C2SUploadCallingCardPacket implements CustomPacketPayload {
+   private static final int MAX_UPLOAD_PACKET_BYTES = 10 * 1024 * 1024;
    public static final CustomPacketPayload.Type<C2SUploadCallingCardPacket> TYPE = new CustomPacketPayload.Type<>(
       ResourceLocation.fromNamespaceAndPath("moderncod", "upload_calling_card")
    );
@@ -30,7 +31,7 @@ public class C2SUploadCallingCardPacket implements CustomPacketPayload {
    public C2SUploadCallingCardPacket(RegistryFriendlyByteBuf buffer) {
       this.playerName = buffer.readUtf();
       this.fileName = buffer.readUtf();
-      this.data = buffer.readByteArray();
+      this.data = buffer.readByteArray(MAX_UPLOAD_PACKET_BYTES);
    }
 
    public void toBytes(RegistryFriendlyByteBuf buffer) {

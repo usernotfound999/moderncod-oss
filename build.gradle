@@ -27,6 +27,13 @@ sourceSets.main.resources {
 }
 
 repositories {
+    // Keep ModDevGradle's filters and distinct /releases/ and /mojang-meta/ paths.
+    withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.url?.host == 'maven.neoforged.net') {
+            repo.setUrl("https://neoforged.forgecdn.net${repo.url.path}")
+        }
+    }
+
     // GeckoLib (animation/rendering library used by the shield items)
     maven {
         name = "GeckoLib"
