@@ -30,7 +30,8 @@ repositories {
     // Keep ModDevGradle's filters and distinct /releases/ and /mojang-meta/ paths.
     withType(MavenArtifactRepository).configureEach { repo ->
         if (repo.url?.host == 'maven.neoforged.net') {
-            repo.setUrl("https://neoforged.forgecdn.net${repo.url.path}")
+            // 可以使用https://neoforged.forgecdn.net作为镜像源，不建议滥用
+            repo.setUrl("https://maven.neoforged.net/${repo.url.path}")
         }
     }
 
@@ -46,7 +47,7 @@ repositories {
 base {
     // Name of the produced archives (jar/sources/javadoc): moderncod-reneoforged-<version>.<ext>
     // `version` is set from `mod_version` in gradle.properties.
-    archivesName = 'moderncod-reneoforged'
+    archivesName = 'moderncod-oss'
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
