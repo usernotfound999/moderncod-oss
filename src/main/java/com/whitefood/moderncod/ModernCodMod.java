@@ -6,8 +6,6 @@ import com.whitefood.moderncod.command.rule.ModGameRules;
 import com.whitefood.moderncod.command.scoreboard.ModCriteriaTriggers;
 import com.whitefood.moderncod.config.ModernCodConfig;
 import com.whitefood.moderncod.event.custom.BreathRegenHandler;
-import com.whitefood.moderncod.event.custom.KillMessageServerHandler;
-import com.whitefood.moderncod.event.custom.KillXPServerHandler;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.item.ModCreativeModTabs;
 import com.whitefood.moderncod.item.ModItems;
@@ -22,7 +20,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 @Mod(ModernCodMod.MODID)
@@ -41,8 +38,6 @@ public class ModernCodMod {
    }
 
    private void commonSetup(FMLCommonSetupEvent event) {
-      NeoForge.EVENT_BUS.register(KillMessageServerHandler.class);
-      NeoForge.EVENT_BUS.register(KillXPServerHandler.class);
       BreathRegenHandler.register();
       GameRoom.register();
    }

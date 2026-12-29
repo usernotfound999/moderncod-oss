@@ -1,209 +1,226 @@
 package com.whitefood.moderncod.gameroom.client;
 
-import com.whitefood.moderncod.gameroom.base.GameModeType;
 import com.whitefood.moderncod.gameroom.net.C2SJoinRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SLeaveRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SRequestRoomListPacket;
 import com.whitefood.moderncod.gameroom.net.S2CRoomListPacket;
+import com.whitefood.moderncod.gameroom.net.S2CRoomListPacket.RoomData;
 import com.whitefood.moderncod.networking.ModMessages;
+import com.whitefood.moderncod.screen.ModernCodMenuScreen;
 import java.awt.Color;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class PlayerGameRoomGUI extends Screen {
+public class PlayerGameRoomGUI extends ModernCodMenuScreen {
    private static final int WIDTH = 400;
    private static final int HEIGHT = 300;
-   private List<PlayerGameRoomGUI.GameRoomEntry> roomEntries = new CopyOnWriteArrayList<>();
+   private static final int LIST_TOP = 55;
+   private static final int ROW_HEIGHT = 25;
+   private static final int REFRESH_DELAY_TICKS = 10;
+   private final List<RoomData> roomEntries = new ArrayList<>();
    private Button refreshButton;
    private Button joinButton;
    private Button leaveButton;
-   private Button closeButton;
-   private int selectedRoomIndex = -1;
-   private UUID currentPlayerId;
-   private boolean isInRoom = false;
-   private String currentRoomId = null;
-   private static PlayerGameRoomGUI INSTANCE;
+   private String selectedRoomId;
+   private String currentRoomId;
+   private int refreshInTicks;
+   private boolean waitingForList;
+   private int left;
+   private int top;
+   private int panelWidth;
+   private int panelHeight;
+   private int firstRow;
+   private int visibleRows;
 
    public PlayerGameRoomGUI() {
       super(Component.literal("游戏房间"));
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.player != null) {
-         this.currentPlayerId = mc.player.getUUID();
+   }
+
+   @Override
+   public void added() {
+      super.added();
+      // The first tick follows widget setup. Resizing only rebuilds the layout.
+      this.refreshInTicks = 1;
+   }
+
+   @Override
+   protected void calculateLayout() {
+      this.panelWidth = Math.min(WIDTH, this.width);
+      this.panelHeight = Math.min(HEIGHT, this.height);
+      this.left = (this.width - this.panelWidth) / 2;
+      this.top = (this.height - this.panelHeight) / 2;
+      this.visibleRows = Math.max(1, (this.panelHeight - LIST_TOP - 45) / ROW_HEIGHT);
+      this.setFirstRow(this.firstRow);
+   }
+
+   @Override
+   protected void initWidgets() {
+      int x = this.left + 10;
+      int y = this.top + this.panelHeight - 40;
+      int buttonWidth = Math.min(80, (this.panelWidth - 50) / 4);
+      int step = buttonWidth + 10;
+      this.refreshButton = this.addRenderableWidget(Button.builder(Component.literal("刷新房间列表"), button -> this.refreshRoomList())
+         .bounds(x, y, buttonWidth, 20).build());
+      this.joinButton = this.addRenderableWidget(Button.builder(Component.literal("加入房间"), button -> this.joinSelectedRoom())
+         .bounds(x + step, y, buttonWidth, 20).build());
+      this.leaveButton = this.addRenderableWidget(Button.builder(Component.literal("离开房间"), button -> this.leaveCurrentRoom())
+         .bounds(x + 2 * step, y, buttonWidth, 20).build());
+      this.addRenderableWidget(Button.builder(Component.literal("关闭"), button -> this.onClose())
+         .bounds(x + 3 * step, y, buttonWidth, 20).build());
+      this.updateButtonStates();
+   }
+
+   @Override
+   protected void renderContent(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+      int roomX = this.left + 20;
+      int modeX = this.left + this.panelWidth * 150 / WIDTH;
+      int playersX = this.left + this.panelWidth * 250 / WIDTH;
+      int statusX = this.left + this.panelWidth * 320 / WIDTH;
+      int right = this.left + this.panelWidth - 10;
+      gui.drawCenteredString(this.font, "游戏房间列表", this.left + this.panelWidth / 2, this.top + 5, Color.WHITE.getRGB());
+      gui.drawString(this.font, "房间ID", roomX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawString(this.font, "模式", modeX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawString(this.font, "玩家", playersX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawString(this.font, "状态", statusX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.fill(this.left + 10, this.top + 50, right, this.top + 51, Color.GRAY.getRGB());
+
+      int end = Math.min(this.firstRow + this.visibleRows, this.roomEntries.size());
+      if (this.roomEntries.size() > this.visibleRows) {
+         String range = (this.firstRow + 1) + "–" + end + " / " + this.roomEntries.size();
+         gui.drawString(this.font, range, right - this.font.width(range), this.top + 5, Color.LIGHT_GRAY.getRGB());
       }
-
-      INSTANCE = this;
-   }
-
-   protected void init() {
-      int x = (this.width - 400) / 2;
-      int y = (this.height - 300) / 2;
-      this.refreshButton = Button.builder(Component.literal("刷新房间列表"), button -> this.refreshRoomList())
-         .bounds(x + 10, y + 300 - 40, 80, 20)
-         .build();
-      this.addRenderableWidget(this.refreshButton);
-      this.joinButton = Button.builder(Component.literal("加入房间"), button -> this.joinSelectedRoom()).bounds(x + 100, y + 300 - 40, 80, 20).build();
-      this.joinButton.active = false;
-      this.addRenderableWidget(this.joinButton);
-      this.leaveButton = Button.builder(Component.literal("离开房间"), button -> {
-         if (this.currentRoomId != null) {
-            this.leaveCurrentRoom(this.currentRoomId);
+      for (int i = this.firstRow; i < end; i++) {
+         RoomData entry = this.roomEntries.get(i);
+         int rowTop = this.top + LIST_TOP + (i - this.firstRow) * ROW_HEIGHT;
+         if (entry.roomId().equals(this.selectedRoomId)) {
+            gui.fill(this.left + 10, rowTop, right, rowTop + ROW_HEIGHT, 0x10FFFFFF);
          }
-      }).bounds(x + 190, y + 300 - 40, 80, 20).build();
-      this.leaveButton.active = false;
-      this.addRenderableWidget(this.leaveButton);
-      this.closeButton = Button.builder(Component.literal("关闭"), button -> this.onClose()).bounds(x + 280, y + 300 - 40, 80, 20).build();
-      this.addRenderableWidget(this.closeButton);
-      this.refreshRoomList();
-   }
-
-   public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
-      this.renderBackground(gui, mouseX, mouseY, partialTick);
-      int x = (this.width - 400) / 2;
-      int y = (this.height - 300) / 2;
-      gui.drawCenteredString(this.font, "游戏房间列表", x + 200, y + 5, Color.WHITE.getRGB());
-      gui.drawString(this.font, "房间ID", x + 20, y + 30, Color.LIGHT_GRAY.getRGB());
-      gui.drawString(this.font, "模式", x + 150, y + 30, Color.LIGHT_GRAY.getRGB());
-      gui.drawString(this.font, "玩家", x + 250, y + 30, Color.LIGHT_GRAY.getRGB());
-      gui.drawString(this.font, "状态", x + 320, y + 30, Color.LIGHT_GRAY.getRGB());
-      gui.fill(x + 10, y + 50, x + 400 - 10, y + 51, Color.GRAY.getRGB());
-      int entryY = y + 60;
-
-      for (int i = 0; i < this.roomEntries.size(); i++) {
-         PlayerGameRoomGUI.GameRoomEntry entry = this.roomEntries.get(i);
-         if (i == this.selectedRoomIndex) {
-            gui.fill(x + 10, entryY - 10, x + 400 - 10, entryY + 10, Color.white.getRGB() & 285212671);
+         int y = rowTop + 5;
+         String roomLabel = this.font.plainSubstrByWidth(entry.roomId(), modeX - roomX - 4);
+         gui.drawString(this.font, roomLabel, roomX, y, Color.WHITE.getRGB());
+         if (roomLabel.length() < entry.roomId().length() && mouseX >= roomX && mouseX < modeX
+            && mouseY >= rowTop && mouseY < rowTop + ROW_HEIGHT) {
+            this.setTooltipForNextRenderPass(Component.literal(entry.roomId()));
          }
-
-         gui.drawString(this.font, entry.roomId, x + 20, entryY, Color.WHITE.getRGB());
-         gui.drawString(this.font, entry.mode.toString(), x + 150, entryY, Color.WHITE.getRGB());
-         gui.drawString(this.font, entry.playerCount + "/16", x + 250, entryY, Color.WHITE.getRGB());
-         gui.drawString(this.font, entry.status, x + 320, entryY, entry.isRunning ? Color.RED.getRGB() : Color.GREEN.getRGB());
-         entryY += 25;
+         gui.drawString(this.font, entry.mode().toString(), modeX, y, Color.WHITE.getRGB());
+         gui.drawString(this.font, entry.playerCount() + "/16", playersX, y, Color.WHITE.getRGB());
+         gui.drawString(this.font, entry.isRunning() ? "游戏中" : "等待中", statusX, y,
+            entry.isRunning() ? Color.RED.getRGB() : Color.GREEN.getRGB());
       }
-
-      super.render(gui, mouseX, mouseY, partialTick);
    }
 
+   private void setFirstRow(int row) {
+      this.firstRow = Mth.clamp(row, 0, Math.max(0, this.roomEntries.size() - this.visibleRows));
+   }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+      if (this.roomEntries.size() > this.visibleRows && scrollY != 0.0) {
+         this.setFirstRow(this.firstRow - (int)Math.signum(scrollY));
+         return true;
+      }
+      return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+   }
+
+   @Override
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      int x = (this.width - 400) / 2;
-      int y = (this.height - 300) / 2;
-      if (mouseX >= x + 10 && mouseX <= x + 400 - 10 && mouseY >= y + 60 && mouseY <= y + 300 - 50) {
-         int entryIndex = (int)((mouseY - (y + 60)) / 25.0);
-         if (entryIndex >= 0 && entryIndex < this.roomEntries.size()) {
-            this.selectedRoomIndex = entryIndex;
+      double listY = mouseY - this.top - LIST_TOP;
+      if (button == 0 && mouseX >= this.left + 10 && mouseX < this.left + this.panelWidth - 10
+         && listY >= 0 && listY < this.visibleRows * ROW_HEIGHT) {
+         int index = this.firstRow + (int)(listY / ROW_HEIGHT);
+         if (index < this.roomEntries.size()) {
+            this.selectedRoomId = this.roomEntries.get(index).roomId();
             this.updateButtonStates();
             return true;
          }
       }
-
       return super.mouseClicked(mouseX, mouseY, button);
    }
 
+   @Override
+   public void tick() {
+      if (this.refreshInTicks > 0 && --this.refreshInTicks == 0) {
+         this.refreshRoomList();
+      }
+   }
+
+   @Override
+   public void removed() {
+      this.refreshInTicks = 0;
+      this.waitingForList = false;
+      super.removed();
+   }
+
+   @Override
    public void onClose() {
-      INSTANCE = null;
-      Minecraft.getInstance().setScreen(new PlayerMainGUI());
+      this.minecraft.setScreen(new PlayerMainGUI());
    }
 
    private void refreshRoomList() {
-      this.roomEntries.clear();
+      this.waitingForList = true;
+      this.updateButtonStates();
       ModMessages.sendToServer(new C2SRequestRoomListPacket());
-      this.joinButton.active = false;
    }
 
-   public void handleRoomListData(List<S2CRoomListPacket.RoomData> roomDataList) {
-      Minecraft.getInstance().execute(() -> {
-         this.roomEntries.clear();
-         this.isInRoom = false;
-         this.currentRoomId = null;
-
-         for (S2CRoomListPacket.RoomData data : roomDataList) {
-            this.roomEntries.add(new PlayerGameRoomGUI.GameRoomEntry(data.roomId(), data.mode(), data.playerCount(), data.isRunning()));
-            if (data.playerUuids().contains(this.currentPlayerId)) {
-               this.isInRoom = true;
-               this.currentRoomId = data.roomId();
-            }
+   private void handleRoomListData(List<RoomData> roomDataList) {
+      this.roomEntries.clear();
+      this.roomEntries.addAll(roomDataList);
+      this.roomEntries.sort(Comparator.comparing(RoomData::isRunning));
+      this.currentRoomId = null;
+      boolean selectionExists = false;
+      for (RoomData entry : this.roomEntries) {
+         if (this.minecraft.player != null && entry.playerUuids().contains(this.minecraft.player.getUUID())) {
+            this.currentRoomId = entry.roomId();
          }
-
-         Collections.sort(this.roomEntries, (a, b) -> {
-            if (a.isRunning == b.isRunning) {
-               return 0;
-            } else {
-               return a.isRunning ? 1 : -1;
-            }
-         });
-         this.updateButtonStates();
-      });
+         if (entry.roomId().equals(this.selectedRoomId)) {
+            selectionExists = true;
+         }
+      }
+      if (!selectionExists) {
+         this.selectedRoomId = null;
+      }
+      this.setFirstRow(this.firstRow);
+      this.waitingForList = false;
+      this.updateButtonStates();
    }
 
    private void joinSelectedRoom() {
-      if (this.selectedRoomIndex >= 0 && this.selectedRoomIndex < this.roomEntries.size()) {
-         String roomId = this.roomEntries.get(this.selectedRoomIndex).roomId;
-         C2SJoinRoomPacket packet = new C2SJoinRoomPacket(roomId);
-         ModMessages.sendToServer(packet);
-         new Thread(() -> {
-            try {
-               Thread.sleep(500L);
-               Minecraft.getInstance().execute(this::refreshRoomList);
-            } catch (InterruptedException e) {
-               Thread.currentThread().interrupt();
-            }
-         }).start();
+      if (this.selectedRoomId != null) {
+         ModMessages.sendToServer(new C2SJoinRoomPacket(this.selectedRoomId));
+         this.refreshInTicks = REFRESH_DELAY_TICKS;
+         this.updateButtonStates();
       }
    }
 
-   private void leaveCurrentRoom(String roomId) {
-      C2SLeaveRoomPacket packet = new C2SLeaveRoomPacket(roomId);
-      ModMessages.sendToServer(packet);
-      new Thread(() -> {
-         try {
-            Thread.sleep(500L);
-            Minecraft.getInstance().execute(() -> {
-               this.isInRoom = false;
-               this.currentRoomId = null;
-               this.refreshRoomList();
-            });
-         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-         }
-      }).start();
+   private void leaveCurrentRoom() {
+      if (this.currentRoomId != null) {
+         ModMessages.sendToServer(new C2SLeaveRoomPacket(this.currentRoomId));
+         this.refreshInTicks = REFRESH_DELAY_TICKS;
+         this.updateButtonStates();
+      }
    }
 
    private void updateButtonStates() {
-      this.joinButton.active = !this.isInRoom && this.selectedRoomIndex >= 0 && this.selectedRoomIndex < this.roomEntries.size();
-      this.leaveButton.active = this.isInRoom;
-   }
-
-   private static class GameRoomEntry {
-      String roomId;
-      GameModeType mode;
-      int playerCount;
-      boolean isRunning;
-      String status;
-
-      public GameRoomEntry(String roomId, GameModeType mode, int playerCount, boolean isRunning) {
-         this.roomId = roomId;
-         this.mode = mode;
-         this.playerCount = playerCount;
-         this.isRunning = isRunning;
-         this.status = isRunning ? "游戏中" : "等待中";
-      }
+      boolean ready = !this.waitingForList && this.refreshInTicks == 0;
+      this.refreshButton.active = ready;
+      this.joinButton.active = ready && this.currentRoomId == null && this.selectedRoomId != null;
+      this.leaveButton.active = ready && this.currentRoomId != null;
    }
 
    public static class PacketHandler {
-      public PacketHandler() {
-      }
-
       public static void handle(S2CRoomListPacket packet, IPayloadContext ctx) {
-         if (PlayerGameRoomGUI.INSTANCE != null) {
-            PlayerGameRoomGUI.INSTANCE.handleRoomListData(packet.getRoomDataList());
+         // PayloadRegistrar dispatches this handler on the client main thread.
+         // Replies have no request ID. A late reply from a previous screen must not
+         // prevent the newer snapshot from being applied when it arrives.
+         if (Minecraft.getInstance().screen instanceof PlayerGameRoomGUI screen && screen.refreshInTicks == 0) {
+            screen.handleRoomListData(packet.getRoomDataList());
          }
       }
    }

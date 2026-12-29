@@ -17,14 +17,13 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.DEDICATED_SERVER)
+@EventBusSubscriber(modid = "moderncod")
 public class KillMessageServerHandler {
    public KillMessageServerHandler() {
    }

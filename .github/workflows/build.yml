@@ -18,6 +18,9 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Check menu rendering lifecycle
+        run: java tools/CheckMenuRendering.java
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 

@@ -22,12 +22,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.DEDICATED_SERVER)
+@EventBusSubscriber(modid = "moderncod")
 public class KillXPServerHandler {
    private static final List<KillCondition> CONDITIONS = List.of(
       new AxeKillCondition(),
@@ -49,7 +49,7 @@ public class KillXPServerHandler {
    @SubscribeEvent
    public static void onEntityDeath(EntityKillByGunEvent event) {
       Entity killer = event.getAttacker();
-      if (killer instanceof ServerPlayer player) {
+      if (event.getLogicalSide() == LogicalSide.SERVER && killer instanceof ServerPlayer player) {
          List<Component> matchedTexts = new ArrayList<>();
          int totalXP = 100;
 
