@@ -8,7 +8,11 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Run with the Minecraft 1.21.1 Mojmap and library classpath. Does not boot a world or load the mod. */
+/**
+ * Run with the Minecraft 1.21.1 Mojmap and library classpath. Does not boot a world or load the mod.
+ * On JDK 21, also run with {@code --limit-modules java.se,jdk.unsupported} to simulate
+ * Android runtimes that omit {@code jdk.random}.
+ */
 public final class CheckFactionIO {
    private static void check(boolean ok, String message) {
       if (!ok) throw new AssertionError(message);

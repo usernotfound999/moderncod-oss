@@ -3,7 +3,7 @@ package com.whitefood.moderncod.faction;
 import com.whitefood.moderncod.faction.domain.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.random.RandomGenerator;
+import java.util.Random;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -22,7 +22,8 @@ final class FactionSavedData extends SavedData {
    }
 
    private FactionSavedData(int capacity, List<FactionRecord> records) {
-      engine = new FactionAssignmentEngine(capacity, RandomGenerator.getDefault()::nextInt, records);
+      // Some Android Java 21 runtimes omit jdk.random, which provides the default generator.
+      engine = new FactionAssignmentEngine(capacity, new Random()::nextInt, records);
    }
 
    private static FactionSavedData load(int capacity, CompoundTag tag) {
