@@ -1,8 +1,7 @@
 package com.whitefood.moderncod.gameroom.net;
 
 import com.whitefood.moderncod.ModernCodMod;
-import com.whitefood.moderncod.gameroom.base.GameRoom;
-import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -38,15 +37,8 @@ public class C2SJoinRoomPacket implements CustomPacketPayload {
    }
 
    public static void handle(C2SJoinRoomPacket packet, IPayloadContext context) {
-      if (!(context.player() instanceof ServerPlayer player)) {
-         return;
-      }
-      GameRoomManager manager = GameRoomManager.getForLevel(player.serverLevel().getLevel());
-      if (manager != null) {
-         GameRoom room = manager.getRoom(packet.roomId);
-         if (room != null) {
-            room.addPlayer(player);
-         }
+      if (context.player() instanceof ServerPlayer player) {
+         player.sendSystemMessage(Component.translatable("error.moderncod.room.commands_only"));
       }
    }
 }

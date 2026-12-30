@@ -3,6 +3,8 @@ package com.whitefood.moderncod.event.custom;
 import com.tacz.guns.api.event.common.EntityKillByGunEvent;
 import com.tacz.guns.api.item.IGun;
 import com.whitefood.moderncod.ModernCodMod;
+import com.whitefood.moderncod.faction.FactionManager;
+import com.whitefood.moderncod.faction.domain.FactionId;
 import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.networking.data.GenericKillMessageData;
 import com.whitefood.moderncod.networking.data.KillMessageData;
@@ -31,18 +33,14 @@ public class KillMessageServerHandler {
 
    @SubscribeEvent
    public static void onPlayerKilledByGun(EntityKillByGunEvent event) {
-      boolean isHeadKill = false;
       if (event.getLogicalSide() == LogicalSide.SERVER
          && event.getAttacker() instanceof ServerPlayer killer
          && killer.getMainHandItem().getItem() instanceof IGun gunItem) {
          MinecraftServer server = event.getKilledEntity().getServer();
          if (server != null) {
-            if (event.isHeadShot()) {
-               isHeadKill = true;
-            }
-
-            String killerTeam = killer.getTeam() != null ? killer.getTeam().getName() : "";
-            String deadTeam = event.getKilledEntity().getTeam() != null ? event.getKilledEntity().getTeam().getName() : "";
+            FactionManager factions = FactionManager.get(server);
+            FactionId killerTeam = factions.getFaction(killer.getUUID());
+            FactionId deadTeam = factions.getFaction(event.getKilledEntity().getUUID());
             KillMessageData killMessageData = new KillMessageData(
                killer.getName().getString(),
                event.getKilledEntity().getName().getString(),
@@ -72,8 +70,9 @@ public class KillMessageServerHandler {
                   Entity deadEntity = event.getEntity();
                   MinecraftServer server = level.getServer();
                   if (server != null) {
-                     String killerTeam = killer.getTeam() != null ? killer.getTeam().getName() : "";
-                     String deadTeam = deadEntity.getTeam() != null ? deadEntity.getTeam().getName() : "";
+                      FactionManager factions = FactionManager.get(server);
+                      FactionId killerTeam = factions.getFaction(killer.getUUID());
+                      FactionId deadTeam = factions.getFaction(deadEntity.getUUID());
                      GenericKillMessageData data = new GenericKillMessageData(
                         killer.getName().getString(),
                         deadEntity.getName().getString(),

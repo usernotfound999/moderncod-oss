@@ -18,6 +18,7 @@ public class S2CRoomDataPacket implements CustomPacketPayload {
    public static final String ROOM_ID = "roomId";
    public static final String REMAINING_TIME = "remainingTimeMillis";
    public static final String PLAYER_TEAM = "playerTeam";
+   public static final String MEMBER_TEAM_PREFIX = "memberTeam_";
    public static final String TEAM_COUNT = "teamCount";
    public static final String REQUIRED_KILLS = "requiredKills";
    public static final String TEAM_PREFIX = "team";
@@ -198,7 +199,8 @@ public class S2CRoomDataPacket implements CustomPacketPayload {
       }
 
       public static void handleRoomData(S2CRoomDataPacket packet) {
-         roomDataCache.put(packet.getRoomId(), packet);
+         if (packet.getDataType() == DataType.PLAYER_LEAVE_ROOM) roomDataCache.remove(packet.getRoomId());
+         else roomDataCache.put(packet.getRoomId(), packet);
          S2CRoomDataPacket.ClientRoomDataManager.RoomDataListener listener = listeners.get(packet.getDataType());
          if (listener != null) {
             listener.onDataUpdated(packet);
@@ -207,6 +209,10 @@ public class S2CRoomDataPacket implements CustomPacketPayload {
 
       public static Optional<S2CRoomDataPacket> getRoomData(String roomId) {
          return Optional.ofNullable(roomDataCache.get(roomId));
+      }
+
+      public static void clearCache() {
+         roomDataCache.clear();
       }
 
       public static void registerListener(S2CRoomDataPacket.DataType type, S2CRoomDataPacket.ClientRoomDataManager.RoomDataListener listener) {

@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.data;
 
+import com.whitefood.moderncod.faction.domain.FactionId;
 import net.minecraft.resources.ResourceLocation;
 
 public class KillMessageData {
@@ -7,10 +8,10 @@ public class KillMessageData {
    private final String deadName;
    private final ResourceLocation gunId;
    private final boolean isHeadKill;
-   private final String killerTeam;
-   private final String deadTeam;
+   private final FactionId killerTeam;
+   private final FactionId deadTeam;
 
-   public KillMessageData(String killerName, String deadName, ResourceLocation gunId, boolean isHeadKill, String killerTeam, String deadTeam) {
+   public KillMessageData(String killerName, String deadName, ResourceLocation gunId, boolean isHeadKill, FactionId killerTeam, FactionId deadTeam) {
       this.killerName = killerName;
       this.deadName = deadName;
       this.gunId = gunId;
@@ -35,11 +36,11 @@ public class KillMessageData {
       return this.isHeadKill;
    }
 
-   public String getKillerTeam() {
+   public FactionId getKillerTeam() {
       return this.killerTeam;
    }
 
-   public String getDeadTeam() {
+   public FactionId getDeadTeam() {
       return this.deadTeam;
    }
 }

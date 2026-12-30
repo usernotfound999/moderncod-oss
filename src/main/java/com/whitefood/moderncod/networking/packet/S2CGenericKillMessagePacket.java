@@ -2,6 +2,7 @@ package com.whitefood.moderncod.networking.packet;
 
 import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.KillMessageHandler;
+import com.whitefood.moderncod.faction.domain.FactionId;
 import com.whitefood.moderncod.networking.data.GenericKillMessageData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,8 +29,8 @@ public class S2CGenericKillMessagePacket implements CustomPacketPayload {
       String deadName = buf.readUtf(32767);
       String weaponId = buf.readUtf(32767);
       boolean isHeadKill = buf.readBoolean();
-      String killerTeam = buf.readUtf(32767);
-      String deadTeam = buf.readUtf(32767);
+      FactionId killerTeam = FactionId.decode(buf.readUtf(32));
+      FactionId deadTeam = FactionId.decode(buf.readUtf(32));
       this.data = new GenericKillMessageData(killerName, deadName, weaponId, isHeadKill, killerTeam, deadTeam);
    }
 
@@ -38,8 +39,8 @@ public class S2CGenericKillMessagePacket implements CustomPacketPayload {
       buf.writeUtf(this.data.getDeadName());
       buf.writeUtf(this.data.getWeaponId());
       buf.writeBoolean(this.data.isHeadKill());
-      buf.writeUtf(this.data.getKillerTeam());
-      buf.writeUtf(this.data.getDeadTeam());
+      buf.writeUtf(FactionId.encode(this.data.getKillerTeam()), 32);
+      buf.writeUtf(FactionId.encode(this.data.getDeadTeam()), 32);
    }
 
    public GenericKillMessageData getData() {

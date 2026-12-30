@@ -46,7 +46,7 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
       int buttonSpacing = (int)(this.currentHeight * 0.03F);
       int buttonY = Math.max(this.top + (int)(this.currentHeight * 0.05F), this.titleY + this.font.lineHeight + 3);
       this.addRenderableWidget(
-         Button.builder(Component.translatable("gui.moderncod.room.title"), button -> this.openRoomListGUI())
+         Button.builder(Component.translatable("gui.moderncod.faction.title"), button -> this.openFactionGUI())
             .bounds(buttonAreaX, buttonY, buttonWidth, buttonHeight).build()
       );
       buttonY += buttonHeight + buttonSpacing;
@@ -91,7 +91,7 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
       }
    }
 
-   private void openRoomListGUI() {
+   private void openFactionGUI() {
       this.minecraft.setScreen(new PlayerGameRoomGUI());
    }
 

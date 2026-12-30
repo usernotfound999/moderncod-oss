@@ -25,7 +25,6 @@ import static com.whitefood.moderncod.ModernCodMod.LOGGER;
 
 @EventBusSubscriber(modid = ModernCodMod.MODID)
 public class GameRoomSaveHandler {
-   private static final LevelResource DATA_FOLDER = new LevelResource("gameroom");
    private static final Lock saveLock = new ReentrantLock();
    private static final Map<ServerLevel, RoomDataManager> dataManagers = Maps.newConcurrentMap();
 
@@ -33,7 +32,8 @@ public class GameRoomSaveHandler {
    }
 
    private static File getLevelDataFolder(ServerLevel level) {
-      Path path = level.getServer().getWorldPath(DATA_FOLDER).resolve(level.dimension().location().getNamespace()).resolve(level.dimension().location().getPath());
+      Path path = level.getServer().getWorldPath(LevelResource.ROOT).resolve("gameroom")
+         .resolve(level.dimension().location().getNamespace()).resolve(level.dimension().location().getPath());
       return path.toFile();
    }
 
@@ -67,11 +67,12 @@ public class GameRoomSaveHandler {
 
             for (File file : roomFiles) {
                try {
-                  String roomId = file.getName().replace(".dat", "");
+                  String roomId = file.getName().substring(0, file.getName().length() - 4);
                   CompoundTag nbt = NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
                   GameRoom room = RoomNBTSerializer.deserialize(roomId, nbt, level.getServer());
                   if (room != null) {
                      manager.addRoom(room);
+                     dataManagers.get(level).remember(roomId, RoomNBTSerializer.serialize(room));
                      LOGGER.debug("Loaded room {} from {}", roomId, file.getAbsolutePath());
                   }
                } catch (IOException e) {
@@ -83,6 +84,8 @@ public class GameRoomSaveHandler {
    }
 
    public static void saveAllRooms(ServerLevel level) {
+      RoomDataManager data = dataManagers.get(level);
+      if (data == null) return;
       saveLock.lock();
 
       try {
@@ -98,7 +101,14 @@ public class GameRoomSaveHandler {
             try {
                File file = getRoomDataFile(level, room.getId());
                CompoundTag nbt = RoomNBTSerializer.serialize(room);
+               CompoundTag previous = data.lastSaved(room.getId());
+               if (nbt.equals(previous)) continue;
+               if (previous == null && file.exists()) {
+                  LOGGER.warn("Skipping an existing room file that was not loaded: {}", file);
+                  continue;
+               }
                NbtIo.writeCompressed(nbt, file.toPath());
+               data.remember(room.getId(), nbt);
                LOGGER.debug("Saved room {} to {}", room.getId(), file.getAbsolutePath());
             } catch (IOException e) {
                LOGGER.error("Failed to save room {}", room.getId(), e);
@@ -111,8 +121,8 @@ public class GameRoomSaveHandler {
 
    @SubscribeEvent
    public static void onLevelUnload(Unload event) {
-      if (event.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimension() == Level.OVERWORLD) {
-         saveAllRooms(serverLevel);
+      if (event.getLevel() instanceof ServerLevel serverLevel) {
+         if (serverLevel.dimension() == Level.OVERWORLD) saveAllRooms(serverLevel);
          dataManagers.remove(serverLevel);
          GameRoomManager.cleanupForLevel(serverLevel);
          LOGGER.info("Cleaned up game room data for {}", serverLevel.dimension().location());

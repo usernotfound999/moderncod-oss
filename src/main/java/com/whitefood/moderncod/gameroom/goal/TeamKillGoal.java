@@ -71,7 +71,8 @@ public class TeamKillGoal implements GameGoal {
    @Override
    public void onPlayerKill(ServerPlayer killer, ServerPlayer victim, GameRoom room) {
       String killerTeam = room.getPlayerTeam(killer.getUUID());
-      if (killerTeam != null) {
+      String victimTeam = room.getPlayerTeam(victim.getUUID());
+      if (killerTeam != null && victimTeam != null && !killerTeam.equals(victimTeam)) {
          UUID killerId = killer.getUUID();
          UUID victimId = victim.getUUID();
          this.playerKills.put(killerId, this.playerKills.getOrDefault(killerId, 0) + 1);

@@ -1,14 +1,16 @@
 package com.whitefood.moderncod.networking.data;
 
+import com.whitefood.moderncod.faction.domain.FactionId;
+
 public class GenericKillMessageData {
    private final String killerName;
    private final String deadName;
    private final String weaponId;
    private final boolean isHeadKill;
-   private final String killerTeam;
-   private final String deadTeam;
+   private final FactionId killerTeam;
+   private final FactionId deadTeam;
 
-   public GenericKillMessageData(String killerName, String deadName, String weaponId, boolean isHeadKill, String killerTeam, String deadTeam) {
+   public GenericKillMessageData(String killerName, String deadName, String weaponId, boolean isHeadKill, FactionId killerTeam, FactionId deadTeam) {
       this.killerName = killerName;
       this.deadName = deadName;
       this.weaponId = weaponId;
@@ -33,11 +35,11 @@ public class GenericKillMessageData {
       return this.isHeadKill;
    }
 
-   public String getKillerTeam() {
+   public FactionId getKillerTeam() {
       return this.killerTeam;
    }
 
-   public String getDeadTeam() {
+   public FactionId getDeadTeam() {
       return this.deadTeam;
    }
 }

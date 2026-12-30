@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -175,7 +176,18 @@ public class TeamCompetitionHUD {
       requiredKills = TeamKillGoal.REQUIRED_KILLS;
       remainingTimeMillis = 0L;
       isPlayerInRoom = false;
-      triggerHUDUpdate();
+      TeamRoomTabScoreboard.reset();
+      S2CRoomDataPacket.ClientRoomDataManager.clearCache();
+   }
+
+   @SubscribeEvent
+   public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+      resetRoomData();
+   }
+
+   @SubscribeEvent
+   public static void respawn(ClientPlayerNetworkEvent.Clone event) {
+      resetRoomData();
    }
 
    private static void triggerHUDUpdate() {

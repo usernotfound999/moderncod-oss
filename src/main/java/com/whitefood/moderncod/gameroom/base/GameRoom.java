@@ -1,10 +1,8 @@
 package com.whitefood.moderncod.gameroom.base;
 
-import com.whitefood.moderncod.gameroom.client.TeamPlayerNameRenderer;
-import com.whitefood.moderncod.gameroom.client.TeamRoomTabScoreboard;
+import com.whitefood.moderncod.faction.FactionManager;
 import com.whitefood.moderncod.gameroom.goal.GameGoal;
 import com.whitefood.moderncod.gameroom.goal.TeamKillGoal;
-import com.whitefood.moderncod.gameroom.handler.FriendlyFireHandler;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import com.whitefood.moderncod.gameroom.manager.TeamManager;
 import com.whitefood.moderncod.gameroom.net.S2CRoomDataPacket;
@@ -27,8 +25,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -66,6 +64,16 @@ public class GameRoom {
 
    public Set<UUID> getPlayerUUIDs() {
       return Collections.unmodifiableSet(this.players);
+   }
+
+   /** Restore room membership without rejoining, teleporting or assigning an online faction slot. */
+   public void restoreMember(String teamName, UUID id) {
+      if (teamManager.addPlayerToTeam(teamName, id)) offlinePlayers.add(id);
+   }
+
+   private boolean eligible(ServerPlayer player) {
+      return player != null && player.serverLevel() == level
+         && FactionManager.get(level.getServer()).getFaction(player.getUUID()) != null;
    }
 
    public void setMode(GameModeType mode) {
@@ -140,6 +148,9 @@ public class GameRoom {
       if (this.players.size() < MIN_PLAYERS) {
          throw new GameConfigurationException(Component.translatable("error.moderncod.room.not_enough_players", MIN_PLAYERS));
       }
+      for (UUID id : players) {
+         if (!eligible(getPlayer(id))) throw new GameConfigurationException(Component.translatable("error.moderncod.room.inactive"));
+      }
 
       if (this.mode == GameModeType.TEAM) {
          if (this.teamManager.getTeamNames().isEmpty()) {
@@ -151,7 +162,7 @@ public class GameRoom {
                throw new GameConfigurationException(Component.translatable("error.moderncod.team.no_spawn", teamName));
             }
 
-            if (this.teamManager.getTeamMembers(teamName).isEmpty()) {
+            if (Collections.disjoint(this.players, this.teamManager.getTeamMembers(teamName))) {
                throw new GameConfigurationException(Component.translatable("error.moderncod.team.empty", teamName));
             }
          }
@@ -168,10 +179,7 @@ public class GameRoom {
    private void spawnPlayersToSpawnPoints() {
       for (UUID playerId : this.players) {
          ServerPlayer player = this.getPlayer(playerId);
-         if (player != null) {
-            FriendlyFireHandler.setTeamManager(this.teamManager);
-            TeamPlayerNameRenderer.setTeamManager(this.teamManager);
-            TeamRoomTabScoreboard.setTeamManager(this.teamManager);
+         if (eligible(player)) {
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);
             player.clearFire();
@@ -261,6 +269,8 @@ public class GameRoom {
             iterator.remove();
             this.offlinePlayers.add(playerId);
             this.broadcastMessage(Component.translatable("message.moderncod.room.disconnected"));
+         } else if (!eligible(player)) {
+            this.removePlayer(playerId);
          } else if (this.area != null && !this.area.contains(player.getX(), player.getY(), player.getZ())) {
             iterator.remove();
             this.handlePlayerRespawn(player);
@@ -278,7 +288,8 @@ public class GameRoom {
    private void endGame() {
       for (UUID playerId : this.players) {
          ServerPlayer player = this.getPlayer(playerId);
-         if (player != null) {
+         this.sendPlayerLeavePacket(playerId);
+         if (eligible(player)) {
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);
             this.handlePlayerRespawn(player);
@@ -333,31 +344,28 @@ public class GameRoom {
       return ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(playerId);
    }
 
-   public boolean canJoinByCommand() {
-      return !this.isRunning && this.players.size() < MAX_PLAYERS;
-   }
-
-   public void addPlayer(ServerPlayer player) {
-      if (!this.hasPlayer(player.getUUID())) {
-         if (this.players.size() >= MAX_PLAYERS) {
-            player.sendSystemMessage(Component.translatable("error.moderncod.room.full", MAX_PLAYERS));
-         } else {
-            this.players.add(player.getUUID());
-            if (this.mode == GameModeType.TEAM) {
-               String targetTeam = this.teamManager.findTeamWithFewestPlayers();
-               if (targetTeam != null) {
-                  this.teamManager.addPlayerToTeam(targetTeam, player.getUUID());
-                  player.sendSystemMessage(Component.translatable("message.moderncod.team.assigned", targetTeam));
-                  if (this.isRunning) {
-                     this.broadcastTeamAssignment(player, targetTeam);
-                  }
-               }
-
-               this.spawnPlayersToSpawnPoints();
-               this.tryStartTeamRoomWhenReady();
-            }
-         }
+   /** Command-only match entry. An explicitly requested room team always wins over room balancing. */
+   public boolean addPlayer(ServerPlayer player, String requestedTeam) {
+      UUID id = player.getUUID();
+      if (!eligible(player)) return false;
+      boolean joining = !players.contains(id);
+      if (joining && players.size() >= MAX_PLAYERS) return false;
+      if (requestedTeam != null && !getTeamNames().contains(requestedTeam)) return false;
+      String team = requestedTeam != null ? requestedTeam : teamManager.getPlayerTeam(id);
+      if (mode == GameModeType.TEAM && team == null) {
+         team = teamManager.findTeamWithFewestPlayers();
+         if (team == null) return false;
       }
+      if (team != null && !teamManager.addPlayerToTeam(team, id)) return false;
+      offlinePlayers.remove(id);
+      players.add(id);
+      if (joining && mode == GameModeType.TEAM) {
+         player.sendSystemMessage(Component.translatable("message.moderncod.team.assigned", team));
+         if (isRunning) broadcastTeamAssignment(player, team);
+         spawnPlayersToSpawnPoints();
+         tryStartTeamRoomWhenReady();
+      }
+      return true;
    }
 
    private void broadcastTeamAssignment(ServerPlayer player, String teamName) {
@@ -382,7 +390,8 @@ public class GameRoom {
          ServerPlayer player = this.getPlayer(playerId);
          if (player != null && player.connection != null) {
             ModMessages.sendToPlayer(packet, player);
-         }      }
+         }
+      }
    }
 
    public void tryStartTeamRoomWhenReady() {
@@ -531,6 +540,8 @@ public class GameRoom {
                      builder.addNumber(S2CRoomDataPacket.REQUIRED_KILLS, requiredKills);
 
                      for (UUID uuid : this.players) {
+                        String team = getPlayerTeam(uuid);
+                        if (team != null) builder.addString(S2CRoomDataPacket.MEMBER_TEAM_PREFIX + uuid, team);
                         int kills = goalImpl.getPlayerKills(uuid);
                         int deaths = goalImpl.getPlayerDeaths(uuid);
                         builder.addNumber(S2CRoomDataPacket.KILLS_PREFIX + uuid, kills);
@@ -607,6 +618,28 @@ public class GameRoom {
 
    public static void register() {
       NeoForge.EVENT_BUS.addListener(GameRoom::onServerTick);
+      NeoForge.EVENT_BUS.addListener(GameRoom::onLogout);
+      NeoForge.EVENT_BUS.addListener(GameRoom::onDimensionChange);
+   }
+
+   private static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+      if (event.getEntity() instanceof ServerPlayer player) {
+         for (GameRoom room : GameRoomManager.getForLevel(player.serverLevel()).getAllRooms()) {
+            if (!room.players.remove(player.getUUID())) continue;
+            room.offlinePlayers.add(player.getUUID());
+            if (room.isRunning) room.broadcastMessage(Component.translatable("message.moderncod.room.disconnected"));
+         }
+      }
+   }
+
+   private static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+      if (event.getEntity() instanceof ServerPlayer player) {
+         ServerLevel previous = player.serverLevel().getServer().getLevel(event.getFrom());
+         if (previous == null) return;
+         for (GameRoom room : GameRoomManager.getForLevel(previous).getAllRooms()) {
+            if (room.players.contains(player.getUUID())) room.removePlayer(player.getUUID());
+         }
+      }
    }
 
    public static void onServerTick(ServerTickEvent.Post event) {

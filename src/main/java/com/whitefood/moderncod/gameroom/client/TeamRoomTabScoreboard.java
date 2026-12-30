@@ -1,14 +1,11 @@
 package com.whitefood.moderncod.gameroom.client;
 
 import com.whitefood.moderncod.ModernCodMod;
-import com.whitefood.moderncod.gameroom.manager.TeamManager;
 import com.whitefood.moderncod.gameroom.net.S2CRoomDataPacket;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import net.minecraft.client.Minecraft;
@@ -27,7 +24,6 @@ public class TeamRoomTabScoreboard {
    private static boolean isTabOpen = false;
    private static long lastUpdateTime = 0L;
    private static final long UPDATE_INTERVAL = 1000L;
-   public static TeamManager teamManager;
    private static String currentRoomId = "";
    private static String playerTeam = "";
    private static final Map<String, Integer> teamScores = new LinkedHashMap<>();
@@ -37,8 +33,14 @@ public class TeamRoomTabScoreboard {
    public TeamRoomTabScoreboard() {
    }
 
-   public static void setTeamManager(TeamManager manager) {
-      teamManager = manager;
+   static void reset() {
+      currentRoomId = "";
+      playerTeam = "";
+      teamScores.clear();
+      teamPlayers.clear();
+      requiredKills = 0;
+      lastUpdateTime = 0L;
+      isTabOpen = false;
    }
 
    public static void handleScoreDataPacket(S2CRoomDataPacket packet) {
@@ -67,7 +69,9 @@ public class TeamRoomTabScoreboard {
                int kills = packet.getNumber(key).orElse(0).intValue();
                int deaths = packet.getNumber(S2CRoomDataPacket.DEATHS_PREFIX + uuidStr).orElse(0).intValue();
                Component playerName = getPlayerName(uuid);
-               addPlayerToTeam(uuid, playerName, kills, deaths);
+               String team = packet.getString(S2CRoomDataPacket.MEMBER_TEAM_PREFIX + uuidStr).orElse("");
+               List<PlayerStats> members = teamPlayers.get(team);
+               if (members != null) members.add(new PlayerStats(playerName, uuid, kills, deaths));
             } catch (IllegalArgumentException var10) {
             }
          }
@@ -78,35 +82,6 @@ public class TeamRoomTabScoreboard {
       }
 
       lastUpdateTime = System.currentTimeMillis();
-   }
-
-   private static void addPlayerToTeam(UUID uuid, Component playerName, int kills, int deaths) {
-      LocalPlayer localPlayer = mc.player;
-      if (localPlayer != null && localPlayer.getUUID().equals(uuid)) {
-         if (playerTeam != null && !playerTeam.isEmpty() && teamPlayers.containsKey(playerTeam)) {
-            teamPlayers.get(playerTeam).add(new TeamRoomTabScoreboard.PlayerStats(playerName, uuid, kills, deaths));
-         }
-      } else {
-         String targetTeam = null;
-
-         for (String teamName : teamPlayers.keySet()) {
-            Set<UUID> members = teamManager.getTeamMembers(teamName);
-            if (members != null && members.contains(uuid)) {
-               targetTeam = teamName;
-               break;
-            }
-         }
-
-         if (targetTeam != null && teamPlayers.containsKey(targetTeam)) {
-            teamPlayers.get(targetTeam).add(new TeamRoomTabScoreboard.PlayerStats(playerName, uuid, kills, deaths));
-         } else {
-            Iterator var9 = teamPlayers.entrySet().iterator();
-            if (var9.hasNext()) {
-               Entry<String, List<TeamRoomTabScoreboard.PlayerStats>> entry = (Entry<String, List<TeamRoomTabScoreboard.PlayerStats>>)var9.next();
-               entry.getValue().add(new TeamRoomTabScoreboard.PlayerStats(playerName, uuid, kills, deaths));
-            }
-         }
-      }
    }
 
    private static Component getPlayerName(UUID uuid) {

@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.whitefood.moderncod.ModernCodMod;
+import com.whitefood.moderncod.faction.FactionCommand;
 import com.whitefood.moderncod.gameroom.base.GameConfigurationException;
 import com.whitefood.moderncod.gameroom.base.GameModeType;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
@@ -23,6 +24,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,7 +46,9 @@ public class FpsCommand {
          (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                           "fps"
                                        )
-                                       .requires(src -> src.hasPermission(2)))
+                                       .requires(src -> src.hasPermission(2))
+                                       .then(FactionCommand.branch())
+                                       .then(leaveRoomBranch()))
                                     .then(
                                        Commands.literal("create")
                                           .then(
@@ -93,13 +97,11 @@ public class FpsCommand {
                                     ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
                                     ServerLevel level = player.serverLevel();
                                     GameRoom room = GameRoomManager.getForLevel(level).getRoom(id);
-                                    if (room == null || !room.canJoinByCommand() && !((CommandSourceStack)ctx.getSource()).hasPermission(2)) {
-                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.room.join_failed"));
+                                    if (room == null || !room.addPlayer(player, null)) {
+                                       ctx.getSource().sendFailure(Component.translatable("commands.moderncod.room.join_failed"));
                                        return 0;
-                                    } else {
-                                       room.addPlayer(player);
-                                       return 1;
                                     }
+                                    return 1;
                                  }))))
                               .then(
                                  ((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("select").then(Commands.literal("pos1").executes(ctx -> {
@@ -370,10 +372,9 @@ public class FpsCommand {
                               return 0;
                            }
 
-                           TeamManager teamManager = room.teamManager;
-                           teamManager.addPlayerToTeam(teamName, player.getUUID());
-                           if (!room.hasPlayer(player.getUUID())) {
-                              room.addPlayer(player);
+                           if (!room.addPlayer(player, teamName)) {
+                              ctx.getSource().sendFailure(Component.translatable("commands.moderncod.room.join_failed"));
+                              return 0;
                            }
 
                            ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("commands.moderncod.team.player_added", playerName, teamName), false);
@@ -453,6 +454,22 @@ public class FpsCommand {
                   )
             )
       );
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> leaveRoomBranch() {
+      return Commands.literal("leave").then(Commands.argument("roomId", StringArgumentType.word())
+         .then(Commands.argument("player", EntityArgument.player()).executes(ctx -> {
+            ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+            String roomId = StringArgumentType.getString(ctx, "roomId");
+            GameRoom room = GameRoomManager.getForLevel(player.serverLevel()).getRoom(roomId);
+            if (room == null || !room.hasPlayer(player.getUUID())) {
+               ctx.getSource().sendFailure(Component.translatable("commands.moderncod.room.not_member", player.getName(), roomId));
+               return 0;
+            }
+            room.removePlayer(player.getUUID());
+            ctx.getSource().sendSuccess(() -> Component.translatable("commands.moderncod.room.left", player.getName(), roomId), true);
+            return 1;
+         })));
    }
 
    private static Component roomNotFound() {

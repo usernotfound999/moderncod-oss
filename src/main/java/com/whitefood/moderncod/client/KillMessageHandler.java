@@ -5,6 +5,8 @@ import com.whitefood.moderncod.ModernCodMod;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.client.resource.index.ClientGunIndex;
 import com.whitefood.moderncod.client.data.WeaponHudRegistry;
+import com.whitefood.moderncod.client.faction.ClientFactionEvents;
+import com.whitefood.moderncod.faction.domain.FactionId;
 import com.whitefood.moderncod.networking.data.GenericKillMessageData;
 import com.whitefood.moderncod.networking.data.KillMessageData;
 import com.whitefood.moderncod.networking.packet.S2CGenericKillMessagePacket;
@@ -21,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.scores.Team;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -45,10 +47,12 @@ public class KillMessageHandler {
       addKillMessage(data.getKillerName(), data.getDeadName(), data.getWeaponId(), data.isHeadKill(), data.getKillerTeam(), data.getDeadTeam());
    }
 
-   private static void addKillMessage(String killerName, String deadName, String weaponId, boolean isHeadKill, String killerTeam, String deadTeam) {
+   private static void addKillMessage(String killerName, String deadName, String weaponId, boolean isHeadKill, FactionId killerTeam, FactionId deadTeam) {
       Minecraft minecraft = Minecraft.getInstance();
       Player player = minecraft.player;
-      Team playerTeam = player != null ? player.getTeam() : null;
+      if (player == null) return;
+      var snapshot = ClientFactionEvents.current();
+      FactionId playerTeam = snapshot == null ? null : snapshot.faction();
       Component killerNameComponent = Component.literal(killerName)
          .setStyle(Style.EMPTY.withColor(killerName.equals(player.getName().getString()) ? ChatFormatting.YELLOW : getTeamColor(killerTeam, playerTeam)));
       Component deadNameComponent = Component.literal(deadName)
@@ -143,12 +147,14 @@ public class KillMessageHandler {
       }
    }
 
-   private static ChatFormatting getTeamColor(String teamName, Team playerTeam) {
-      if (playerTeam != null) {
-         return teamName.equals(playerTeam.getName()) ? ChatFormatting.BLUE : ChatFormatting.RED;
-      } else {
-         return ChatFormatting.WHITE;
-      }
+   private static ChatFormatting getTeamColor(FactionId target, FactionId playerTeam) {
+      if (target == null || playerTeam == null) return ChatFormatting.WHITE;
+      return target == playerTeam ? ChatFormatting.BLUE : ChatFormatting.RED;
+   }
+
+   @SubscribeEvent
+   public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+      killMessages.clear();
    }
 
    public static class KillMessage {

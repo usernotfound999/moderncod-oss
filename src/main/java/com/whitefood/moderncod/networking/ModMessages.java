@@ -3,11 +3,11 @@ package com.whitefood.moderncod.networking;
 import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.net.C2SJoinRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SLeaveRoomPacket;
-import com.whitefood.moderncod.gameroom.net.C2SRequestRoomListPacket;
 import com.whitefood.moderncod.gameroom.net.S2CRoomDataPacket;
-import com.whitefood.moderncod.gameroom.net.S2CRoomListPacket;
 import com.whitefood.moderncod.networking.packet.C2SMoveItemPacket;
 import com.whitefood.moderncod.networking.packet.C2SRequestCallingCardPacket;
+import com.whitefood.moderncod.networking.packet.C2SSetFactionPreferencePacket;
+import com.whitefood.moderncod.networking.packet.S2CFactionSnapshotPacket;
 import com.whitefood.moderncod.networking.packet.C2SUploadCallingCardPacket;
 import com.whitefood.moderncod.networking.packet.C2SPlayerImagePacket;
 import com.whitefood.moderncod.networking.packet.S2CArmorBrokenIndicatorPacket;
@@ -40,10 +40,10 @@ public class ModMessages {
 
    @SubscribeEvent
    public static void register(RegisterPayloadHandlersEvent event) {
-      PayloadRegistrar registrar = event.registrar("1");
+      PayloadRegistrar registrar = event.registrar(Integer.toString(FactionCodecs.VERSION));
       registrar
-         .playToClient(S2CRoomListPacket.TYPE, S2CRoomListPacket.STREAM_CODEC, S2CRoomListPacket::handle)
-         .playToServer(C2SRequestRoomListPacket.TYPE, C2SRequestRoomListPacket.STREAM_CODEC, C2SRequestRoomListPacket::handle)
+         .playToServer(C2SSetFactionPreferencePacket.TYPE, C2SSetFactionPreferencePacket.STREAM_CODEC, C2SSetFactionPreferencePacket::handle)
+         .playToClient(S2CFactionSnapshotPacket.TYPE, S2CFactionSnapshotPacket.STREAM_CODEC, S2CFactionSnapshotPacket::handle)
          .playToServer(C2SLeaveRoomPacket.TYPE, C2SLeaveRoomPacket.STREAM_CODEC, C2SLeaveRoomPacket::handle)
          .playToServer(C2SJoinRoomPacket.TYPE, C2SJoinRoomPacket.STREAM_CODEC, C2SJoinRoomPacket::handle)
          .playToClient(S2CRoomDataPacket.TYPE, S2CRoomDataPacket.STREAM_CODEC, S2CRoomDataPacket::handle)

@@ -15,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -94,7 +95,7 @@ public class RoomNBTSerializer {
 
    public static GameRoom deserialize(String roomId, CompoundTag nbt, MinecraftServer server) {
       try {
-         GameRoom room = new GameRoom(roomId);
+         GameRoom room = new GameRoom(roomId, server.overworld());
          room.setMode(GameModeType.valueOf(nbt.getString("mode")));
          room.setJoinMethod(JoinMethod.valueOf(nbt.getString("joinMethod")));
          room.setRunning(nbt.getBoolean("isRunning"));
@@ -128,17 +129,21 @@ public class RoomNBTSerializer {
             room.setArea(new AABB(minX, minY, minZ, maxX, maxY, maxZ));
          }
 
-         CompoundTag spawnPointsTag = nbt.getCompound("spawnPoints");
-
-         for (String teamName : spawnPointsTag.getAllKeys()) {
-            NbtUtils.readBlockPos(spawnPointsTag, teamName).ifPresent(pos -> room.setTeamSpawnPoint(teamName, pos));
-         }
-
          CompoundTag teamsTag = nbt.getCompound("teams");
          TeamManager teamManager = room.getTeamManager();
 
          for (String teamName : teamsTag.getAllKeys()) {
             teamManager.createTeam(teamName);
+            ListTag members = teamsTag.getList(teamName, Tag.TAG_INT_ARRAY);
+            for (int i = 0; i < members.size(); i++) {
+               room.restoreMember(teamName, NbtUtils.loadUUID(members.get(i)));
+            }
+         }
+
+         // setTeamSpawnPoint validates the team; create teams before loading their spawn points.
+         CompoundTag spawnPointsTag = nbt.getCompound("spawnPoints");
+         for (String teamName : spawnPointsTag.getAllKeys()) {
+            NbtUtils.readBlockPos(spawnPointsTag, teamName).ifPresent(pos -> room.setTeamSpawnPoint(teamName, pos));
          }
 
          if (nbt.contains("teamColors", 10)) {
@@ -158,6 +163,7 @@ public class RoomNBTSerializer {
                room.setLevel(level);
             } else {
                ModernCodMod.LOGGER.warn("Failed to load dimension {} for room {}", dimLocationStr, roomId);
+               return null;
             }
          }
 

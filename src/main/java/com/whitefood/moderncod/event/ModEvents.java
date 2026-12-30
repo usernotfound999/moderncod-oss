@@ -38,6 +38,7 @@ public class ModEvents {
 
    @SubscribeEvent
    public static void onPlayerHurtByGun(Pre event) {
+      if (event.isCanceled()) return;
       if (event.getHurtEntity() instanceof LivingEntity hurtEntity) {
          if (event.getAttacker() instanceof ServerPlayer attackerPlayer) {
             if (attackerPlayer.getMainHandItem().getItem() instanceof IGun) {
