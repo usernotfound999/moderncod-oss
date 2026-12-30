@@ -55,3 +55,9 @@ Port of the "moderncod" mod (COD Modern Warfare, by WhiteFood) from **Forge 1.20
 - The client path (`FMLClientSetupEvent`) was validated against a user crash report: the reported `KillMessageHandler`/`KillXPHandler` instance-registration bug is fixed. A second, unrelated crash in the same report (`Mod 'iris' failed while registering config options` → Sodium+Iris under Sinytra Connector) is not this mod.
 - Original `moderncod.refmap.json` is intentionally dropped (no refmap needed under Mojmap); `shaders/core/program/*.fsh|vsh` are carried over but unused by the Java code.
 - Unofficial/unauthorized port: README asks to file an issue if it infringes rights; `mod_license = All Rights Reserved`. README and several strings are in Chinese.
+
+
+## Notes
+- UI应符合Minecraft原版风格，除非特殊说明，否则不要使用GPT风格或你认为的其他风格
+- 如果你需要访问CoD MWIII的原版游戏文件，得知环境是Windows 10以上后，检查各分区下可能的位置：SteamLibrary或Battle.net安装到的位置。举例，可能在"D:\SteamLibrary\steamapps\common\Call of Duty Modern Warfare III"下。
+- 如需调用资产提取工具，请询问用户

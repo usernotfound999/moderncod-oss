@@ -20,8 +20,6 @@ import org.joml.Vector4f;
 
 @EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public final class FactionOverlayRenderer {
-   private static final int BLUE = 0xFF4BAAFF;
-   private static final int RED = 0xFFFF5353;
    private static final Matrix4f VIEW_PROJECTION = new Matrix4f();
    private static boolean frameReady;
    private static float partialTick;
@@ -65,17 +63,26 @@ public final class FactionOverlayRenderer {
          Vec3 pos = target.getPosition(partialTick).add(attachment).add(0, 0.25, 0).subtract(camera.getPosition());
          Vector4f clip = VIEW_PROJECTION.transform(new Vector4f((float)pos.x, (float)pos.y, (float)pos.z, 1));
          if (clip.w <= 0 || Math.abs(clip.x) > clip.w || Math.abs(clip.y) > clip.w || Math.abs(clip.z) > clip.w) continue;
-         int x = Math.round((1 + clip.x / clip.w) * gui.guiWidth() * 0.5F);
-         int y = Math.round((1 - clip.y / clip.w) * gui.guiHeight() * 0.5F);
-         // GUI coordinates are independent of world depth, so only the friendly dot survives occlusion.
-         if (marker != FactionMarker.ENEMY_NAME) {
-            gui.fill(x - 2, y - 1, x + 3, y + 2, BLUE);
-            gui.fill(x - 1, y - 2, x + 2, y + 3, BLUE);
-         }
-         if (marker != FactionMarker.ALLY_DOT) {
-            boolean ally = marker == FactionMarker.ALLY_NAME;
-            gui.drawCenteredString(mc.font, target.getGameProfile().getName(), x,
-               y - mc.font.lineHeight - (ally ? 4 : 0), ally ? BLUE : RED);
+         float x = (1 + clip.x / clip.w) * gui.guiWidth() * 0.5F;
+         float y = (1 - clip.y / clip.w) * gui.guiHeight() * 0.5F;
+         var appearance = marker.appearance(pos.length());
+         gui.pose().pushPose();
+         try {
+            gui.pose().translate(x, y, 0);
+            gui.pose().scale(appearance.scale(), appearance.scale(), 1);
+            if (marker != FactionMarker.ALLY_DOT) {
+               gui.drawCenteredString(mc.font, target.getGameProfile().getName(), 0,
+                  -mc.font.lineHeight - (marker == FactionMarker.ALLY_NAME ? 4 : 0), appearance.color());
+            }
+            if (marker != FactionMarker.ENEMY_NAME) {
+               // Non-overlapping strips keep the translucent dot evenly shaded.
+               gui.pose().translate(-0.5F, -0.5F, 0);
+               gui.fill(-1, -2, 2, -1, appearance.color());
+               gui.fill(-2, -1, 3, 2, appearance.color());
+               gui.fill(-1, 2, 2, 3, appearance.color());
+            }
+         } finally {
+            gui.pose().popPose();
          }
       }
    }

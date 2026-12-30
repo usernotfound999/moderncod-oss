@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.whitefood.moderncod.client.data.WeaponHudRegistry;
 import com.whitefood.moderncod.command.rule.ModGameRules;
 import com.whitefood.moderncod.command.scoreboard.ModCriteriaTriggers;
+import com.whitefood.moderncod.config.ClientFactionConfig;
 import com.whitefood.moderncod.config.FactionConfig;
 import com.whitefood.moderncod.config.ModernCodConfig;
 import com.whitefood.moderncod.event.custom.BreathRegenHandler;
@@ -33,6 +34,7 @@ public class ModernCodMod {
 
    public ModernCodMod(IEventBus modEventBus, ModContainer modContainer) {
       modEventBus.addListener(this::commonSetup);
+      modContainer.registerConfig(ModConfig.Type.CLIENT, ClientFactionConfig.SPEC);
       modContainer.registerConfig(ModConfig.Type.COMMON, ModernCodConfig.SPEC);
       modContainer.registerConfig(ModConfig.Type.SERVER, FactionConfig.SPEC);
       ModItems.register(modEventBus);

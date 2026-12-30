@@ -2,7 +2,6 @@ package com.whitefood.moderncod.gameroom.client.event;
 
 import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.faction.ClientFactionEvents;
-import com.whitefood.moderncod.faction.domain.FactionMemberState;
 import com.whitefood.moderncod.gameroom.client.PlayerGameRoomGUI;
 import com.whitefood.moderncod.gameroom.client.PlayerMainGUI;
 import com.whitefood.moderncod.util.KeyBinding;
@@ -20,8 +19,7 @@ public class KeyInputHandler {
    @SubscribeEvent
    public static void onKeyInput(Key event) {
       if (KeyBinding.FPS_MENU_KEY.consumeClick()) {
-         var snapshot = ClientFactionEvents.current();
-         Minecraft.getInstance().setScreen(snapshot != null && snapshot.state() == FactionMemberState.PENDING
+         Minecraft.getInstance().setScreen(ClientFactionEvents.needsChoice()
             ? new PlayerGameRoomGUI() : new PlayerMainGUI());
       }
    }

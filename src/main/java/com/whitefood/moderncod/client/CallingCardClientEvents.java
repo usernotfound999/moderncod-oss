@@ -17,6 +17,7 @@ public final class CallingCardClientEvents {
 
    @SubscribeEvent
    public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+      ClientKillUIMessageHandler.clear();
       ClientImageDataManager.clear();
       CallingCardTextures.clear();
       CallingCardLibrary.invalidate();

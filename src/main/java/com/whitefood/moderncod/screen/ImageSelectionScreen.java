@@ -4,277 +4,80 @@ import com.whitefood.moderncod.callingcard.CallingCard;
 import com.whitefood.moderncod.callingcard.CallingCardError;
 import com.whitefood.moderncod.client.CallingCardLibrary;
 import com.whitefood.moderncod.client.CallingCardTextures;
+import com.whitefood.moderncod.client.ClientImageDataManager;
 import com.whitefood.moderncod.config.ModernCodConfig;
 import com.whitefood.moderncod.gameroom.client.PlayerMainGUI;
 import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.networking.packet.C2SPlayerImagePacket;
 import com.whitefood.moderncod.networking.packet.C2SUploadCallingCardPacket;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.CommonInputs;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 
-/**
- * Calling card (nameplate) selection screen.
- *
- * <p>Shows the built-in images plus every valid image found in the configured calling card directory,
- * behind a draggable / wheel-driven scrollbar. Invalid custom files are shown as a red placeholder
- * with a warning instead of ever falling back to the purple/black missing texture.</p>
- */
+/** Vanilla selection list with a full-size preview in each row. */
 public class ImageSelectionScreen extends ModernCodMenuScreen {
-   private static final List<String> BUILTIN_IMAGES = Arrays.asList(
-      "textures/gui/default_image.png",
-      "textures/gui/image1.png",
-      "textures/gui/image2.png",
-      "textures/gui/image3.png",
-      "textures/gui/image4.png",
-      "textures/gui/image5.png",
-      "textures/gui/image6.png",
-      "textures/gui/image7.png",
-      "textures/gui/image8.png",
-      "textures/gui/image9.png",
-      "textures/gui/image10.png",
-      "textures/gui/image11.png",
-      "textures/gui/image12.png",
-      "textures/gui/image13.png"
-   );
-   private static final int MAX_COLUMNS = 2;
-   private static final int CELL_WIDTH = 128;
-   private static final int CELL_HEIGHT = 32;
-   private static final int STEP_X = 138;
-   private static final int STEP_Y = 42;
-   private static final int GRID_TOP = 50;
-   private static final int BOTTOM_MARGIN = 40;
-   private static final int PANEL_GAP = 24;
-   private static final int SELECTION_BORDER = 2;
-   private static final int SCROLL_STEP = 20;
-   private static final int SELECT_COLOR = -2130706688;
+   private static final int CARD_WIDTH = 128;
+   private static final int CARD_HEIGHT = 32;
    private static final int WARNING_COLOR = 0xFFFF5555;
-   private static final int PLACEHOLDER_COLOR = 0x80000000;
-
-   private final List<CardEntry> entries = new ArrayList<>();
-   private int selectedIndex = -1;
-   private CallingCardError warning;
-   private VerticalScrollBar scrollBar;
-   private int columns;
-   private int gridX;
-   private int rightPanelX;
-   private int viewportHeight;
+   private CardList cards;
+   private Button confirm;
 
    protected ImageSelectionScreen() {
       super(Component.translatable("gui.moderncod.card.title"));
    }
 
    @Override
-   public void added() {
-      super.added();
-      this.loadEntries();
-   }
-
-   @Override
-   protected void calculateLayout() {
-      int gridSpace = this.width - CELL_WIDTH - PANEL_GAP - 8;
-      this.columns = Math.clamp(gridSpace / STEP_X, 1, MAX_COLUMNS);
-      int layoutWidth = this.columns * STEP_X + PANEL_GAP + CELL_WIDTH;
-      this.gridX = (this.width - layoutWidth) / 2;
-      this.rightPanelX = this.gridX + this.columns * STEP_X + PANEL_GAP;
-      this.viewportHeight = Math.max(CELL_HEIGHT, this.height - BOTTOM_MARGIN - GRID_TOP);
-   }
-
-   @Override
    protected void initWidgets() {
-      int scrollOffset = this.scrollBar == null ? 0 : this.scrollBar.scrollOffset();
-      this.scrollBar = new VerticalScrollBar(
-         this.gridX + this.columns * STEP_X + 4, GRID_TOP, 8, this.viewportHeight, 0, () -> { }
-      );
-      this.updateScrollBar(scrollOffset);
-      this.addRenderableWidget(this.scrollBar);
-
-      int buttonWidth = 100;
-      int buttonHeight = 20;
-      int buttonY = this.height / 2 + 20;
-      this.addRenderableWidget(
-         Button.builder(Component.translatable("gui.moderncod.card.confirm"), button -> this.confirmSelection())
-            .bounds(this.rightPanelX, buttonY, buttonWidth, buttonHeight)
-            .build()
-      );
-      buttonY += buttonHeight + 10;
-      if (ModernCodConfig.customCardsEnabled()) {
-         this.addRenderableWidget(
-            Button.builder(Component.translatable("gui.moderncod.card.refresh"), button -> this.refreshCustom())
-               .bounds(this.rightPanelX, buttonY, buttonWidth, buttonHeight)
-               .build()
-         );
-         buttonY += buttonHeight + 10;
+      LinearLayout buttons = layout.addToFooter(LinearLayout.horizontal().spacing(4));
+      boolean custom = ModernCodConfig.customCardsEnabled();
+      int buttonWidth = custom ? 96 : Button.DEFAULT_WIDTH;
+      confirm = buttons.addChild(Button.builder(Component.translatable("gui.moderncod.card.confirm"),
+         button -> confirmSelection()).width(buttonWidth).build());
+      if (custom) {
+         buttons.addChild(Button.builder(Component.translatable("gui.moderncod.card.refresh"), button -> {
+            CallingCardLibrary.invalidate();
+            cards.reload();
+         }).width(buttonWidth).build());
       }
-      this.addRenderableWidget(
-         Button.builder(Component.translatable("gui.moderncod.close"), button -> this.onClose())
-            .bounds(this.rightPanelX, buttonY, buttonWidth, buttonHeight)
-            .build()
-      );
-   }
+      buttons.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).width(buttonWidth).build());
 
-   private void loadEntries() {
-      this.entries.clear();
-      for (String path : BUILTIN_IMAGES) {
-         this.entries.add(new CardEntry(path, null, CallingCard.builtinTexture(path), CELL_WIDTH, CELL_HEIGHT, null));
+      if (cards == null) {
+         cards = new CardList();
+         cards.reload();
+      } else {
+         cards.updateSize(width, layout);
+         confirm.active = cards.canConfirm();
       }
-      if (!ModernCodConfig.customCardsEnabled()) {
-         return;
-      }
-      for (CallingCardLibrary.Entry file : CallingCardLibrary.entries()) {
-         CallingCardError error = file.error();
-         ResourceLocation texture = null;
-         int textureWidth = CELL_WIDTH;
-         int textureHeight = CELL_HEIGHT;
-         if (error == null) {
-            byte[] data = file.data();
-            String hash = CallingCard.hash(data);
-            if (CallingCardTextures.register(hash, data)) {
-               texture = CallingCardTextures.location(hash);
-               int[] size = CallingCardTextures.size(hash);
-               if (size != null) {
-                  textureWidth = size[0];
-                  textureHeight = size[1];
-               }
-            } else {
-               error = CallingCardError.DECODE_FAILED;
-            }
-         }
-         this.entries.add(new CardEntry(null, file, texture, textureWidth, textureHeight, error));
-      }
-   }
-
-   private void updateScrollBar(int offset) {
-      int rows = (this.entries.size() + this.columns - 1) / this.columns;
-      int contentHeight = rows * STEP_Y;
-      this.scrollBar.setContentHeight(contentHeight);
-      this.scrollBar.visible = contentHeight > this.viewportHeight;
-      this.scrollBar.setScrollOffset(offset);
-   }
-
-   private void refreshCustom() {
-      CallingCardLibrary.invalidate();
-      this.warning = null;
-      this.selectedIndex = -1;
-      this.loadEntries();
-      this.updateScrollBar(0);
+      layout.addToContents(cards);
    }
 
    private void confirmSelection() {
-      if (this.selectedIndex < 0 || this.selectedIndex >= this.entries.size()) {
-         return;
-      }
-      CardEntry entry = this.entries.get(this.selectedIndex);
-      if (entry.error != null) {
-         this.warning = entry.error;
-         return;
-      }
-      Player player = this.minecraft.player;
-      if (player == null) {
-         return;
-      }
-      String playerName = player.getGameProfile().getName();
-      if (entry.builtinPath != null) {
-         ModMessages.sendToServer(new C2SPlayerImagePacket(playerName, entry.builtinPath));
+      CardEntry entry = cards.getSelected();
+      if (entry == null || entry.error != null || minecraft.player == null) return;
+      String playerName = minecraft.player.getGameProfile().getName();
+      if (entry.file == null) {
+         ModMessages.sendToServer(new C2SPlayerImagePacket(playerName, entry.texture.getPath()));
       } else {
          byte[] data = entry.file.data();
-         CallingCardError error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
-         if (error != null) {
-            this.warning = error;
+         entry.error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
+         if (entry.error != null) {
+            confirm.active = false;
             return;
          }
          ModMessages.sendToServer(new C2SUploadCallingCardPacket(playerName, entry.file.fileName(), data));
       }
-      this.onClose();
+      onClose();
    }
 
    @Override
    public void onClose() {
-      this.minecraft.setScreen(new PlayerMainGUI());
-   }
-
-   @Override
-   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-      if (this.scrollBar != null && this.scrollBar.visible) {
-         this.scrollBar.setScrollOffset(this.scrollBar.scrollOffset() - (int)(scrollY * SCROLL_STEP));
-         return true;
-      }
-      return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-   }
-
-   @Override
-   public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (button == 0 && mouseY >= GRID_TOP && mouseY < GRID_TOP + this.viewportHeight) {
-         double x = mouseX - this.gridX;
-         double y = mouseY - GRID_TOP + this.scrollBar.scrollOffset() - SELECTION_BORDER;
-         if (x >= 0 && x < this.columns * STEP_X && y >= 0 && x % STEP_X < CELL_WIDTH && y % STEP_Y < CELL_HEIGHT) {
-            int index = (int)(y / STEP_Y) * this.columns + (int)(x / STEP_X);
-            if (index < this.entries.size()) {
-               this.selectedIndex = index;
-               this.warning = null;
-               return true;
-            }
-         }
-      }
-      return super.mouseClicked(mouseX, mouseY, button);
-   }
-
-   @Override
-   protected void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-      int offset = this.scrollBar.scrollOffset();
-      int firstRow = offset / STEP_Y;
-      int endRow = (offset + this.viewportHeight + STEP_Y - 1) / STEP_Y;
-      int end = Math.min(this.entries.size(), endRow * this.columns);
-      guiGraphics.enableScissor(this.gridX - SELECTION_BORDER, GRID_TOP, this.gridX + this.columns * STEP_X, GRID_TOP + this.viewportHeight);
-      try {
-         for (int i = firstRow * this.columns; i < end; i++) {
-            int x = this.gridX + (i % this.columns) * STEP_X;
-            int y = GRID_TOP + SELECTION_BORDER - offset + (i / this.columns) * STEP_Y;
-            if (i == this.selectedIndex) {
-               guiGraphics.fill(x - SELECTION_BORDER, y - SELECTION_BORDER,
-                  x + CELL_WIDTH + SELECTION_BORDER, y + CELL_HEIGHT + SELECTION_BORDER, SELECT_COLOR);
-            }
-            this.drawCard(guiGraphics, this.entries.get(i), x, y);
-         }
-      } finally {
-         guiGraphics.disableScissor();
-      }
-
-      if (this.warning != null) {
-         Component text = Component.translatable("gui.moderncod.card.warning", CallingCard.errorMessage(this.warning));
-         int width = this.rightPanelX + CELL_WIDTH - this.gridX;
-         var lines = this.font.split(text, width);
-         int y = GRID_TOP - 5 - lines.size() * this.font.lineHeight;
-         for (var line : lines) {
-            guiGraphics.drawString(this.font, line, this.gridX, y, WARNING_COLOR, true);
-            y += this.font.lineHeight;
-         }
-      }
-
-      if (this.selectedIndex >= 0 && this.selectedIndex < this.entries.size()) {
-         CardEntry selected = this.entries.get(this.selectedIndex);
-         if (selected.texture != null) {
-            this.drawCard(guiGraphics, selected, this.rightPanelX, this.height / 2 - 80);
-         }
-      }
-   }
-
-   private void drawCard(GuiGraphics guiGraphics, CardEntry entry, int x, int y) {
-      if (entry.texture != null) {
-         guiGraphics.blit(entry.texture, x, y, CELL_WIDTH, CELL_HEIGHT,
-            0.0F, 0.0F, entry.textureWidth, entry.textureHeight, entry.textureWidth, entry.textureHeight);
-      } else {
-         // Never draw the missing texture: paint an explicit placeholder instead.
-         guiGraphics.fill(x, y, x + CELL_WIDTH, y + CELL_HEIGHT, PLACEHOLDER_COLOR);
-         guiGraphics.drawCenteredString(this.font, Component.translatable("gui.moderncod.card.unavailable"),
-            x + CELL_WIDTH / 2, y + CELL_HEIGHT / 2 - 4, WARNING_COLOR);
-      }
+      minecraft.setScreen(new PlayerMainGUI());
    }
 
    public static void open() {
@@ -284,22 +87,123 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
       }
    }
 
-   private static final class CardEntry {
-      private final String builtinPath;
-      private final CallingCardLibrary.Entry file;
-      private final ResourceLocation texture;
-      private final int textureWidth;
-      private final int textureHeight;
-      private final CallingCardError error;
+   private final class CardList extends ObjectSelectionList<CardEntry> {
+      CardList() {
+         super(ImageSelectionScreen.this.minecraft, ImageSelectionScreen.this.width,
+            layout.getContentHeight(), layout.getHeaderHeight(), CARD_HEIGHT + 8);
+      }
 
-      private CardEntry(String builtinPath, CallingCardLibrary.Entry file,
-                        ResourceLocation texture, int textureWidth, int textureHeight, CallingCardError error) {
-         this.builtinPath = builtinPath;
-         this.file = file;
+      void reload() {
+         setFocused(null);
+         clearEntries();
+         addEntry(new CardEntry(Component.translatable("gui.moderncod.card.default"), CallingCard.DEFAULT_IMAGE));
+         for (int i = 1; i <= 13; i++) {
+            addEntry(new CardEntry(Component.translatable("gui.moderncod.card.builtin", i),
+               CallingCard.builtinTexture("textures/gui/image" + i + ".png")));
+         }
+         if (ModernCodConfig.customCardsEnabled()) {
+            for (var file : CallingCardLibrary.entries()) addEntry(new CardEntry(file));
+         }
+         ResourceLocation equipped = equippedTexture();
+         setSelected(children().stream().filter(entry -> equipped.equals(entry.texture)).findFirst().orElse(null));
+         if (getSelected() != null) centerScrollOn(getSelected());
+         else setScrollAmount(0);
+      }
+
+      @Override
+      public int getRowWidth() {
+         return Math.min(310, getWidth() - 36);
+      }
+
+      @Override
+      public void setSelected(CardEntry entry) {
+         super.setSelected(entry);
+         confirm.active = canConfirm();
+      }
+
+      boolean canConfirm() {
+         return getSelected() != null && getSelected().error == null;
+      }
+   }
+
+   private ResourceLocation equippedTexture() {
+      return minecraft.player == null ? CallingCard.DEFAULT_IMAGE : ClientImageDataManager.getTexture(minecraft.player.getUUID());
+   }
+
+   private final class CardEntry extends ObjectSelectionList.Entry<CardEntry> {
+      private final Component label;
+      private final CallingCardLibrary.Entry file;
+      private ResourceLocation texture;
+      private int textureWidth = CARD_WIDTH;
+      private int textureHeight = CARD_HEIGHT;
+      private CallingCardError error;
+
+      CardEntry(Component label, ResourceLocation texture) {
+         this.label = label;
+         this.file = null;
          this.texture = texture;
-         this.textureWidth = textureWidth;
-         this.textureHeight = textureHeight;
-         this.error = error;
+      }
+
+      CardEntry(CallingCardLibrary.Entry file) {
+         this.label = Component.literal(file.fileName());
+         this.file = file;
+         this.error = file.error();
+         if (error != null) return;
+         String hash = CallingCard.hash(file.data());
+         if (!CallingCardTextures.register(hash, file.data())) {
+            error = CallingCardError.DECODE_FAILED;
+            return;
+         }
+         texture = CallingCardTextures.location(hash);
+         int[] size = CallingCardTextures.size(hash);
+         if (size != null) {
+            textureWidth = size[0];
+            textureHeight = size[1];
+         }
+      }
+
+      @Override
+      public void render(GuiGraphics gui, int index, int top, int left, int width, int height,
+                         int mouseX, int mouseY, boolean hovering, float partialTick) {
+         int y = top + (height - CARD_HEIGHT) / 2;
+         if (texture != null) {
+            gui.blit(texture, left + 2, y, CARD_WIDTH, CARD_HEIGHT,
+               0.0F, 0.0F, textureWidth, textureHeight, textureWidth, textureHeight);
+         } else {
+            gui.drawCenteredString(font, Component.translatable("gui.moderncod.card.unavailable"),
+               left + 2 + CARD_WIDTH / 2, y + 12, WARNING_COLOR);
+         }
+
+         int textX = left + CARD_WIDTH + 10;
+         int textWidth = width - CARD_WIDTH - 16;
+         gui.drawString(font, font.substrByWidth(label, textWidth).getString(), textX, y + 2, 0xFFFFFF);
+         if (error != null) {
+            Component warning = CallingCard.errorMessage(error);
+            var lines = font.split(warning, textWidth);
+            for (int i = 0; i < Math.min(2, lines.size()); i++) {
+               gui.drawString(font, lines.get(i), textX, y + 13 + i * font.lineHeight, WARNING_COLOR);
+            }
+            if (hovering) setTooltipForNextRenderPass(label.copy().append("\n").append(warning));
+         } else {
+            if (equippedTexture().equals(texture)) {
+               gui.drawString(font, Component.translatable("gui.moderncod.card.equipped"), textX, y + 16, 0xAAAAAA);
+            }
+            if (hovering && font.width(label) > textWidth) setTooltipForNextRenderPass(label);
+         }
+      }
+
+      @Override
+      public Component getNarration() {
+         return error == null ? label : label.copy().append(" ").append(CallingCard.errorMessage(error));
+      }
+
+      @Override
+      public boolean keyPressed(int key, int scanCode, int modifiers) {
+         if (CommonInputs.selected(key)) {
+            confirmSelection();
+            return true;
+         }
+         return super.keyPressed(key, scanCode, modifiers);
       }
    }
 }

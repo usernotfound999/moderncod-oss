@@ -8,7 +8,7 @@ import static com.whitefood.moderncod.faction.domain.FactionAssignmentEngine.Res
 import static com.whitefood.moderncod.faction.domain.FactionAssignmentMode.*;
 import static com.whitefood.moderncod.faction.domain.FactionId.*;
 
-/** Standalone deterministic regression checks; see TODO.md for the JDK-only command. */
+/** Run after compileJava: java -cp build/classes/java/main tools/CheckFactions.java */
 public final class CheckFactions {
    private static UUID id(int i) {
       return new UUID(0, i);
@@ -101,6 +101,8 @@ public final class CheckFactions {
       restarted.login(id(5), "five", 15, 200);
       check(restarted.activeFaction(id(5)) == SPECIAL_OPERATIONS, "offline assignment");
       snapshots();
+      clientPreferences();
+      markerAppearance();
       for (var viewer : FactionId.values()) {
          FactionId enemy = viewer == SPECIAL_OPERATIONS ? TACTICAL_CORE : SPECIAL_OPERATIONS;
          check(FactionMarker.select(viewer, viewer, false) == FactionMarker.ALLY_DOT, "friendly dot");
@@ -110,7 +112,47 @@ public final class CheckFactions {
          check(FactionMarker.select(viewer, null, true) == FactionMarker.HIDDEN, "unknown target");
          check(FactionMarker.select(null, viewer, true) == FactionMarker.HIDDEN, "unknown viewer");
       }
-      System.out.println("OK: faction assignment, deadlines, queue, resize, reconnect, OP actions, snapshots and marker visibility");
+      System.out.println("OK: assignment, deadlines, queue, resize, reconnect, OP actions, snapshots, client preference sync and markers");
+   }
+
+   private static void clientPreferences() {
+      String world = "minecraft:overworld";
+      for (var choice : FactionPreference.values()) {
+         var server = populate(6, 0, 0);
+         server.login(id(1), "one", 0, 0);
+         var client = new ClientFactionState();
+         check(!client.shouldSubmit(choice), "wait for first valid snapshot");
+         client.accept(FactionSnapshot.create(server, id(1), 1, world, List.of()), world);
+         check(!client.shouldSubmit(null), "unconfigured client must not send NONE");
+         check(client.shouldSubmit(choice), "send saved choice, including NONE");
+         server.prefer(id(1), choice);
+         check(server.activeFaction(id(1)) != null && !server.expire(40), "preference resolves pending state");
+         check(!client.shouldSubmit(choice), "save and config reload send once");
+         client.resetView();
+         client.accept(FactionSnapshot.create(server, id(1), 2, world, List.of()), world);
+         check(!client.shouldSubmit(choice), "respawn does not resubmit");
+         var other = choice == FactionPreference.NONE ? FactionPreference.TACTICAL_CORE : FactionPreference.NONE;
+         check(client.shouldSubmit(other) && client.shouldSubmit(choice), "edits before a server acknowledgement");
+         client = new ClientFactionState();
+         client.accept(FactionSnapshot.create(server, id(1), 1, world, List.of()), world);
+         check(client.shouldSubmit(other), "sync a changed preference on a returning connection");
+      }
+   }
+
+   private static void markerAppearance() {
+      for (var marker : List.of(FactionMarker.ALLY_DOT, FactionMarker.ALLY_NAME, FactionMarker.ENEMY_NAME)) {
+         float scale = Float.MAX_VALUE;
+         int alpha = 255;
+         for (int distance : new int[]{0, 4, 16, 32, 64, 128}) {
+            var style = marker.appearance(distance);
+            check(style.scale() > 0 && style.scale() < scale, "distance scaling " + marker);
+            int opacity = style.color() >>> 24;
+            check(opacity > 0 && opacity < alpha, "distance fading " + marker);
+            check((style.color() & 0xFFFFFF) == (marker == FactionMarker.ENEMY_NAME ? 0xFF5353 : 0x4BAAFF), "marker RGB");
+            scale = style.scale();
+            alpha = opacity;
+         }
+      }
    }
 
    private static void snapshots() {
