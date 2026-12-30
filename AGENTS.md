@@ -61,3 +61,4 @@ Port of the "moderncod" mod (COD Modern Warfare, by WhiteFood) from **Forge 1.20
 - UI应符合Minecraft原版风格，除非特殊说明，否则不要使用GPT风格或你认为的其他风格
 - 如果你需要访问CoD MWIII的原版游戏文件，得知环境是Windows 10以上后，检查各分区下可能的位置：SteamLibrary或Battle.net安装到的位置。举例，可能在"D:\SteamLibrary\steamapps\common\Call of Duty Modern Warfare III"下。
 - 如需调用资产提取工具，请询问用户
+- 如果要列TODO，把写好的markdown命好名放在TODO/下

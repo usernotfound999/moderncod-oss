@@ -37,7 +37,7 @@ public class BreathRegenHandler {
 
    private static void onPlayerTick(PlayerTickEvent.Post event) {
       if (event instanceof PlayerTickEvent.Post && !event.getEntity().level().isClientSide) {
-         if (event.getEntity() instanceof ServerPlayer player) {
+         if (event.getEntity() instanceof ServerPlayer player && player.isAlive()) {
             if (player.level().getGameRules().getBoolean(ModGameRules.RULE_USE_BREATH_HEALTH)) {
                if (player.getTags().contains("CanBreathHealth")) {
                   CompoundTag data = player.getPersistentData();

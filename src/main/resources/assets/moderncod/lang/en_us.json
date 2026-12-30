@@ -10,6 +10,8 @@
   "gamerule.useBreathHealth.description": "Players with the CanBreathHealth tag regenerate health after going a while without taking damage.",
 
   "gui.moderncod.close": "Close",
+  "gui.moderncod.killcam": "Killcam",
+  "gui.moderncod.killcam.killer": "Killed by %1$s  ·  Respawning in %2$s s",
   "gui.moderncod.menu.title": "Player Menu",
   "gui.moderncod.menu.loadouts": "Loadouts",
   "gui.moderncod.menu.statistics": "Statistics",

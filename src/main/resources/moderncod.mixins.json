@@ -8,6 +8,10 @@
     "PlayerMixin"
   ],
   "client": [
+    "DeathCameraMixin",
+    "DeathGameRendererMixin",
+    "DeathLevelRendererMixin",
+    "DeathScreenMixin",
     "GunHudOverlayMixin",
     "KillAmountOverlayMixin",
     "KeyboardHandlerMixin",

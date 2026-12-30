@@ -10,6 +10,8 @@
   "gamerule.useBreathHealth.description": "允许带有 CanBreathHealth 标签的玩家在一段时间未受伤后自动恢复生命值。",
 
   "gui.moderncod.close": "关闭",
+  "gui.moderncod.killcam": "死亡回放",
+  "gui.moderncod.killcam.killer": "击杀者：%1$s  ·  %2$s 秒后复活",
   "gui.moderncod.menu.title": "玩家菜单",
   "gui.moderncod.menu.loadouts": "武器配装",
   "gui.moderncod.menu.statistics": "数据统计",

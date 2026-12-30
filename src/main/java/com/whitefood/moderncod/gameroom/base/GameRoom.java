@@ -180,9 +180,11 @@ public class GameRoom {
       for (UUID playerId : this.players) {
          ServerPlayer player = this.getPlayer(playerId);
          if (eligible(player)) {
-            player.setHealth(player.getMaxHealth());
-            player.getFoodData().setFoodLevel(20);
-            player.clearFire();
+            if (player.isAlive()) {
+               player.setHealth(player.getMaxHealth());
+               player.getFoodData().setFoodLevel(20);
+               player.clearFire();
+            }
             if (this.mode == GameModeType.TEAM) {
                String teamName = this.teamManager.getPlayerTeam(playerId);
                if (teamName != null) {
@@ -190,7 +192,7 @@ public class GameRoom {
                   if (spawnPos != null) {
                      ResourceKey<Level> dimensionKey = this.level.dimension();
                      player.setRespawnPosition(dimensionKey, spawnPos, 0.0F, true, false);
-                     player.teleportTo(this.level, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, 0.0F, 0.0F);
+                     if (player.isAlive()) player.teleportTo(this.level, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, 0.0F, 0.0F);
                   }
                }
             }
@@ -290,8 +292,10 @@ public class GameRoom {
          ServerPlayer player = this.getPlayer(playerId);
          this.sendPlayerLeavePacket(playerId);
          if (eligible(player)) {
-            player.setHealth(player.getMaxHealth());
-            player.getFoodData().setFoodLevel(20);
+            if (player.isAlive()) {
+               player.setHealth(player.getMaxHealth());
+               player.getFoodData().setFoodLevel(20);
+            }
             this.handlePlayerRespawn(player);
          }
       }
@@ -304,7 +308,8 @@ public class GameRoom {
          Level world = player.serverLevel().getLevel();
          BlockPos worldSpawnPos = world.getSharedSpawnPos();
          float worldSpawnAngle = world.getSharedSpawnAngle();
-         this.teleportToWorldSpawn(player, worldSpawnPos, worldSpawnAngle);
+         // A dead player must stay dead until vanilla processes PERFORM_RESPAWN.
+         if (player.isAlive()) this.teleportToWorldSpawn(player, worldSpawnPos, worldSpawnAngle);
          this.setPlayerRespawnToWorldSpawn(player, world, worldSpawnPos, worldSpawnAngle);
       }
    }

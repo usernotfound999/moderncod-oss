@@ -41,6 +41,7 @@ public class ModMessages {
    @SubscribeEvent
    public static void register(RegisterPayloadHandlersEvent event) {
       PayloadRegistrar registrar = event.registrar(Integer.toString(FactionCodecs.VERSION));
+      KillcamPackets.register(registrar);
       registrar
          .playToServer(C2SSetFactionPreferencePacket.TYPE, C2SSetFactionPreferencePacket.STREAM_CODEC, C2SSetFactionPreferencePacket::handle)
          .playToClient(S2CFactionSnapshotPacket.TYPE, S2CFactionSnapshotPacket.STREAM_CODEC, S2CFactionSnapshotPacket::handle)
