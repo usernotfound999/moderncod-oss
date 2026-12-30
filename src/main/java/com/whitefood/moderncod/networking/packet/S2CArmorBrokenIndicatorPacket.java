@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.ClientArmorHitHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -10,7 +11,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CArmorBrokenIndicatorPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CArmorBrokenIndicatorPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "armor_broken_indicator")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "armor_broken_indicator")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CArmorBrokenIndicatorPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> {}, buf -> new S2CArmorBrokenIndicatorPacket()

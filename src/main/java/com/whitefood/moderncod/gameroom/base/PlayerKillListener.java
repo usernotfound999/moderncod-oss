@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.base;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
@@ -10,7 +11,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class PlayerKillListener {
    public PlayerKillListener() {
    }

@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.networking.CommonClasses;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -15,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class C2SMoveItemPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<C2SMoveItemPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "move_item")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "move_item")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, C2SMoveItemPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), C2SMoveItemPacket::new

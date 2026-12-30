@@ -2,6 +2,7 @@ package com.whitefood.moderncod.event.custom;
 
 import com.tacz.guns.api.event.common.EntityKillByGunEvent;
 import com.tacz.guns.api.item.IGun;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.networking.data.GenericKillMessageData;
 import com.whitefood.moderncod.networking.data.KillMessageData;
@@ -23,7 +24,7 @@ import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class KillMessageServerHandler {
    public KillMessageServerHandler() {
    }

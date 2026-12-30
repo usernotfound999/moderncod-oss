@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.net;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameModeType;
 import com.whitefood.moderncod.gameroom.client.PlayerGameRoomGUI;
 import java.util.ArrayList;
@@ -13,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CRoomListPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CRoomListPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "room_list")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "room_list")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CRoomListPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.encode(buf), S2CRoomListPacket::decode

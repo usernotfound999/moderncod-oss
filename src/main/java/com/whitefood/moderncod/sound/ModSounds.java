@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.sound;
 
+import com.whitefood.moderncod.ModernCodMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -11,7 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModSounds {
-   public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, "moderncod");
+   public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, ModernCodMod.MODID);
    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_HIT = registerSoundEvents("flesh_hit");
    public static final DeferredHolder<SoundEvent, SoundEvent> KILL = registerSoundEvents("kill");
    public static final DeferredHolder<SoundEvent, SoundEvent> HEAD_HIT = registerSoundEvents("head_hit");
@@ -25,7 +26,7 @@ public class ModSounds {
    }
 
    private static DeferredHolder<SoundEvent, SoundEvent> registerSoundEvents(String name) {
-      return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("moderncod", name)));
+      return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, name)));
    }
 
    public static void playCustomSound(Level world, double x, double y, double z, SoundEvent sound) {

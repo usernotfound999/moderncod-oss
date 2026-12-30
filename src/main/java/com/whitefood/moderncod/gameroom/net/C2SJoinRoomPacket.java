@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.net;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -11,7 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class C2SJoinRoomPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<C2SJoinRoomPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "join_room")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "join_room")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, C2SJoinRoomPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.encode(buf), C2SJoinRoomPacket::decode

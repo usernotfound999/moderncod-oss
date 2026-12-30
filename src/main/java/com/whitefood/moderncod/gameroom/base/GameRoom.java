@@ -17,10 +17,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +33,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public class GameRoom {
+   public static final int MAX_PLAYERS = 16;
+   private static final int MIN_PLAYERS = 2;
    private final String id;
    private GameModeType mode = GameModeType.TEAM;
    private JoinMethod joinMethod = JoinMethod.GUI;
@@ -74,13 +76,21 @@ public class GameRoom {
       return this.mode;
    }
 
+   public static Component statusText(boolean running) {
+      return running ? Component.translatable("gui.moderncod.room.running") : Component.translatable("gui.moderncod.room.waiting");
+   }
+
+   public static Component areaRequiredMessage(String roomId) {
+      return Component.translatable("error.moderncod.room.area_required", "/fps select setArea " + roomId);
+   }
+
    public String getId() {
       return this.id;
    }
 
    public void setArea(AABB area) {
       if (area == null) {
-         throw new IllegalArgumentException("区域不能为null");
+         throw new IllegalArgumentException("Room area cannot be null");
       }
 
       this.area = area;
@@ -96,11 +106,11 @@ public class GameRoom {
 
    public void setTeamSpawnPoint(String teamName, BlockPos spawnPoint) {
       if (!this.teamManager.getTeamNames().contains(teamName)) {
-         throw new IllegalArgumentException("队伍不存在: " + teamName);
+         throw new IllegalArgumentException("Unknown team: " + teamName);
       }
 
       if (this.area != null && !this.area.contains(spawnPoint.getX(), spawnPoint.getY(), spawnPoint.getZ())) {
-         throw new IllegalArgumentException("重生点不在房间区域内: " + spawnPoint);
+         throw new IllegalArgumentException("Spawn point outside room area: " + spawnPoint);
       }
 
       this.teamSpawnPoints.put(teamName, spawnPoint);
@@ -112,37 +122,37 @@ public class GameRoom {
 
    public void startGame() throws GameConfigurationException {
       if (this.isRunning) {
-         throw new GameConfigurationException("游戏已在运行中！");
+         throw new GameConfigurationException(Component.translatable("error.moderncod.room.running"));
       }
 
       if (this.level == null) {
-         throw new GameConfigurationException("未关联服务器世界！");
+         throw new GameConfigurationException(Component.translatable("error.moderncod.room.no_level"));
       }
 
       if (this.area == null) {
-         throw new GameConfigurationException("房间区域未设置！请使用 /fps select setArea " + this.id);
+         throw new GameConfigurationException(areaRequiredMessage(this.id));
       }
 
       if (this.goal == null) {
-         throw new GameConfigurationException("游戏目标未设置！");
+         throw new GameConfigurationException(Component.translatable("error.moderncod.room.no_goal"));
       }
 
-      if (this.players.size() < 2) {
-         throw new GameConfigurationException("玩家数量不足（至少需要2人）！");
+      if (this.players.size() < MIN_PLAYERS) {
+         throw new GameConfigurationException(Component.translatable("error.moderncod.room.not_enough_players", MIN_PLAYERS));
       }
 
       if (this.mode == GameModeType.TEAM) {
          if (this.teamManager.getTeamNames().isEmpty()) {
-            throw new GameConfigurationException("没有可用的队伍！请创建队伍");
+            throw new GameConfigurationException(Component.translatable("error.moderncod.room.no_teams"));
          }
 
          for (String teamName : this.teamManager.getTeamNames()) {
             if (!this.teamSpawnPoints.containsKey(teamName)) {
-               throw new GameConfigurationException("队伍 " + teamName + " 的重生点未设置！");
+               throw new GameConfigurationException(Component.translatable("error.moderncod.team.no_spawn", teamName));
             }
 
             if (this.teamManager.getTeamMembers(teamName).isEmpty()) {
-               throw new GameConfigurationException("队伍 " + teamName + " 没有玩家！");
+               throw new GameConfigurationException(Component.translatable("error.moderncod.team.empty", teamName));
             }
          }
       }
@@ -151,7 +161,7 @@ public class GameRoom {
       this.startTime = System.currentTimeMillis();
       this.tickCount = 0;
       this.goal.onGameStart(this);
-      this.broadcastMessage(Component.literal("游戏开始！").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(5635925))));
+      this.broadcastMessage(Component.translatable("message.moderncod.room.started").withStyle(ChatFormatting.GREEN));
       this.spawnPlayersToSpawnPoints();
    }
 
@@ -202,11 +212,11 @@ public class GameRoom {
 
    public void setGoal(GameGoal goal) {
       if (goal == null) {
-         throw new IllegalArgumentException("游戏目标不能为null");
+         throw new IllegalArgumentException("Game goal cannot be null");
       }
 
       if (!goal.isCompatibleWith(this.mode)) {
-         throw new IllegalArgumentException("目标与游戏模式不兼容: " + this.mode);
+         throw new IllegalArgumentException("Incompatible goal for game mode: " + this.mode);
       }
 
       this.goal = goal;
@@ -227,7 +237,7 @@ public class GameRoom {
                return;
             }
 
-            if (this.tickCount >= 12000) {
+            if (this.tickCount >= MAX_TICK_COUNT) {
                this.handleGameCompletion(false);
             }
          }
@@ -236,8 +246,9 @@ public class GameRoom {
 
    private void handleGameCompletion(boolean isGoalCompleted) {
       this.stopGame();
-      String message = isGoalCompleted ? "游戏结束！目标已完成！" : "游戏结束！时间已到！";
-      this.broadcastMessage(Component.literal(message).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16733525))));
+      MutableComponent message = isGoalCompleted ? Component.translatable("message.moderncod.room.goal_reached")
+         : Component.translatable("message.moderncod.room.time_up");
+      this.broadcastMessage(message.withStyle(ChatFormatting.RED));
    }
 
    private void checkPlayerStatus() {
@@ -249,13 +260,13 @@ public class GameRoom {
          if (player == null) {
             iterator.remove();
             this.offlinePlayers.add(playerId);
-            this.broadcastMessage(Component.literal("玩家已离线: " + this.getPlayerName(playerId)));
+            this.broadcastMessage(Component.translatable("message.moderncod.room.disconnected"));
          } else if (this.area != null && !this.area.contains(player.getX(), player.getY(), player.getZ())) {
             iterator.remove();
             this.handlePlayerRespawn(player);
             this.removePlayer(playerId);
-            player.sendSystemMessage(Component.literal("你已离开游戏区域，被移出房间"));
-            this.broadcastMessage(Component.literal("玩家离开区域: " + player.getName().getString()));
+            player.sendSystemMessage(Component.translatable("message.moderncod.room.removed"));
+            this.broadcastMessage(Component.translatable("message.moderncod.room.left_area", player.getName()));
          }
       }
    }
@@ -274,8 +285,7 @@ public class GameRoom {
          }
       }
 
-      String winnerMessage = this.calculateWinnerMessage();
-      this.broadcastMessage(Component.literal(winnerMessage).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16777045))));
+      this.broadcastMessage(this.calculateWinnerMessage().withStyle(ChatFormatting.YELLOW));
    }
 
    public void handlePlayerRespawn(ServerPlayer player) {
@@ -299,19 +309,24 @@ public class GameRoom {
       player.setRespawnPosition(world.dimension(), spawnPos, spawnAngle, true, false);
    }
 
-   private String calculateWinnerMessage() {
+   private MutableComponent calculateWinnerMessage() {
       if (this.mode == GameModeType.TEAM) {
          String winningTeam = this.goal.getWinningTeam(this);
-         return winningTeam != null ? "团队 " + winningTeam + " 获胜！" : "游戏结束，无胜利者";
+         if (winningTeam != null) {
+            return Component.translatable("message.moderncod.room.team_won", winningTeam);
+         }
       } else {
          UUID winnerId = this.goal.getWinningPlayer(this);
-         return winnerId != null ? this.getPlayerName(winnerId) + " 获胜！" : "游戏结束，无胜利者";
+         if (winnerId != null) {
+            return Component.translatable("message.moderncod.room.player_won", this.getPlayerName(winnerId));
+         }
       }
+      return Component.translatable("message.moderncod.room.no_winner");
    }
 
-   private String getPlayerName(UUID playerId) {
+   private Component getPlayerName(UUID playerId) {
       ServerPlayer player = this.getPlayer(playerId);
-      return player != null ? player.getName().getString() : "离线玩家";
+      return player != null ? player.getName() : Component.translatable("message.moderncod.room.offline_player");
    }
 
    private ServerPlayer getPlayer(UUID playerId) {
@@ -319,20 +334,20 @@ public class GameRoom {
    }
 
    public boolean canJoinByCommand() {
-      return !this.isRunning && this.players.size() < 16;
+      return !this.isRunning && this.players.size() < MAX_PLAYERS;
    }
 
    public void addPlayer(ServerPlayer player) {
       if (!this.hasPlayer(player.getUUID())) {
-         if (this.players.size() >= 16) {
-            player.sendSystemMessage(Component.literal("房间已满（16人上限）"));
+         if (this.players.size() >= MAX_PLAYERS) {
+            player.sendSystemMessage(Component.translatable("error.moderncod.room.full", MAX_PLAYERS));
          } else {
             this.players.add(player.getUUID());
             if (this.mode == GameModeType.TEAM) {
                String targetTeam = this.teamManager.findTeamWithFewestPlayers();
                if (targetTeam != null) {
                   this.teamManager.addPlayerToTeam(targetTeam, player.getUUID());
-                  player.sendSystemMessage(Component.literal("你已被分配到队伍 " + targetTeam));
+                  player.sendSystemMessage(Component.translatable("message.moderncod.team.assigned", targetTeam));
                   if (this.isRunning) {
                      this.broadcastTeamAssignment(player, targetTeam);
                   }
@@ -346,8 +361,8 @@ public class GameRoom {
    }
 
    private void broadcastTeamAssignment(ServerPlayer player, String teamName) {
-      Component message = Component.literal(player.getName().getString() + " 已加入队伍 " + teamName)
-         .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16777045)));
+      Component message = Component.translatable("message.moderncod.team.joined", player.getName(), teamName)
+         .withStyle(ChatFormatting.YELLOW);
       this.broadcastMessage(message);
    }
 
@@ -361,7 +376,7 @@ public class GameRoom {
    private void sendPlayerLeavePacket(UUID playerId) {
       if (this.id != null && !this.id.isEmpty()) {
          S2CRoomDataPacket.Builder builder = new S2CRoomDataPacket.Builder(this.id, S2CRoomDataPacket.DataType.PLAYER_LEAVE_ROOM);
-         builder.addString("roomId", this.id);
+         builder.addString(S2CRoomDataPacket.ROOM_ID, this.id);
          builder.addString("playerUUID", playerId.toString());
          S2CRoomDataPacket packet = builder.build();
          ServerPlayer player = this.getPlayer(playerId);
@@ -372,12 +387,13 @@ public class GameRoom {
 
    public void tryStartTeamRoomWhenReady() {
       if (this.mode == GameModeType.TEAM && !this.isRunning) {
-         if (this.players.size() >= 2) {
+         if (this.players.size() >= MIN_PLAYERS) {
             try {
                this.startGame();
-               this.broadcastMessage(Component.literal("玩家数量满足条件，游戏已自动启动！").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(5635925))));
+               this.broadcastMessage(Component.translatable("message.moderncod.room.auto_started").withStyle(ChatFormatting.GREEN));
             } catch (GameConfigurationException e) {
-               this.broadcastMessage(Component.literal("启动失败: " + e.getMessage()).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16733525))));
+               this.broadcastMessage(Component.translatable("message.moderncod.room.start_failed", e.getErrorMessage())
+                  .withStyle(ChatFormatting.RED));
             }
          }
       }
@@ -411,7 +427,7 @@ public class GameRoom {
    public void removeTeam(String teamName) {
       this.teamManager.removeTeam(teamName);
       this.teamSpawnPoints.remove(teamName);
-      this.broadcastMessage(Component.literal("队伍 " + teamName + " 已解散"));
+      this.broadcastMessage(Component.translatable("message.moderncod.team.disbanded", teamName));
    }
 
    public String getPlayerTeam(UUID playerId) {
@@ -469,8 +485,8 @@ public class GameRoom {
    public void sendRemainingTimeToClients() {
       if (this.isRunning) {
          S2CRoomDataPacket.Builder builder = new S2CRoomDataPacket.Builder(this.id, S2CRoomDataPacket.DataType.TIME_DATA);
-         builder.addString("roomId", this.id);
-         builder.addNumber("remainingTimeMillis", this.getRemainingTime());
+         builder.addString(S2CRoomDataPacket.ROOM_ID, this.id);
+         builder.addNumber(S2CRoomDataPacket.REMAINING_TIME, this.getRemainingTime());
          S2CRoomDataPacket packet = builder.build();
 
          for (UUID playerId : this.players) {
@@ -501,24 +517,24 @@ public class GameRoom {
                   String playerTeam = this.getPlayerTeam(playerId);
                   if (playerTeam != null && !playerTeam.trim().isEmpty()) {
                      S2CRoomDataPacket.Builder builder = new S2CRoomDataPacket.Builder(this.id, S2CRoomDataPacket.DataType.PLAYER_STATUS);
-                     builder.addString("roomId", this.id);
-                     builder.addString("playerTeam", playerTeam);
+                     builder.addString(S2CRoomDataPacket.ROOM_ID, this.id);
+                     builder.addString(S2CRoomDataPacket.PLAYER_TEAM, playerTeam);
                      int idx = 0;
 
                      for (Entry<String, Integer> entry : var15.entrySet()) {
-                        builder.addString("team" + idx, entry.getKey());
-                        builder.addNumber("score" + idx, entry.getValue());
+                        builder.addString(S2CRoomDataPacket.TEAM_PREFIX + idx, entry.getKey());
+                        builder.addNumber(S2CRoomDataPacket.SCORE_PREFIX + idx, entry.getValue());
                         idx++;
                      }
 
-                     builder.addNumber("teamCount", idx);
-                     builder.addNumber("requiredKills", requiredKills);
+                     builder.addNumber(S2CRoomDataPacket.TEAM_COUNT, idx);
+                     builder.addNumber(S2CRoomDataPacket.REQUIRED_KILLS, requiredKills);
 
                      for (UUID uuid : this.players) {
                         int kills = goalImpl.getPlayerKills(uuid);
                         int deaths = goalImpl.getPlayerDeaths(uuid);
-                        builder.addNumber("playerKills_" + uuid, kills);
-                        builder.addNumber("playerDeaths_" + uuid, deaths);
+                        builder.addNumber(S2CRoomDataPacket.KILLS_PREFIX + uuid, kills);
+                        builder.addNumber(S2CRoomDataPacket.DEATHS_PREFIX + uuid, deaths);
                      }
 
                      ModMessages.sendToPlayer(builder.build(), player);
@@ -534,18 +550,18 @@ public class GameRoom {
          TeamKillGoal goalImpl = null;
          if (this.goal instanceof TeamKillGoal var15) {
             S2CRoomDataPacket.Builder baseBuilder = new S2CRoomDataPacket.Builder(this.id, S2CRoomDataPacket.DataType.SCORE_DATA);
-            baseBuilder.addString("roomId", this.id);
+            baseBuilder.addString(S2CRoomDataPacket.ROOM_ID, this.id);
             int idx = 0;
 
             for (String teamName : this.teamManager.getTeamNames()) {
                int kills = var15.getTeamKills(teamName);
-               baseBuilder.addString("team" + idx, teamName);
-               baseBuilder.addNumber("score" + idx, kills);
+               baseBuilder.addString(S2CRoomDataPacket.TEAM_PREFIX + idx, teamName);
+               baseBuilder.addNumber(S2CRoomDataPacket.SCORE_PREFIX + idx, kills);
                idx++;
             }
 
-            baseBuilder.addNumber("teamCount", idx);
-            baseBuilder.addNumber("requiredKills", var15.getRequiredKills());
+            baseBuilder.addNumber(S2CRoomDataPacket.TEAM_COUNT, idx);
+            baseBuilder.addNumber(S2CRoomDataPacket.REQUIRED_KILLS, var15.getRequiredKills());
             S2CRoomDataPacket basePacket = baseBuilder.build();
 
             for (UUID playerId : this.players) {
@@ -554,20 +570,20 @@ public class GameRoom {
                   String currentPlayerTeam = this.getPlayerTeam(playerId);
                   if (currentPlayerTeam != null && !currentPlayerTeam.isEmpty()) {
                      S2CRoomDataPacket.Builder perPlayerBuilder = new S2CRoomDataPacket.Builder(this.id, S2CRoomDataPacket.DataType.SCORE_DATA);
-                     perPlayerBuilder.addString("roomId", this.id);
-                     perPlayerBuilder.addString("playerTeam", currentPlayerTeam);
+                     perPlayerBuilder.addString(S2CRoomDataPacket.ROOM_ID, this.id);
+                     perPlayerBuilder.addString(S2CRoomDataPacket.PLAYER_TEAM, currentPlayerTeam);
 
                      for (int i = 0; i < idx; i++) {
-                        String teamKey = "team" + i;
-                        String scoreKey = "score" + i;
+                        String teamKey = S2CRoomDataPacket.TEAM_PREFIX + i;
+                        String scoreKey = S2CRoomDataPacket.SCORE_PREFIX + i;
                         String tName = basePacket.getString(teamKey).orElse("");
                         Number tScore = basePacket.getNumber(scoreKey).orElse(0);
                         perPlayerBuilder.addString(teamKey, tName);
                         perPlayerBuilder.addNumber(scoreKey, tScore);
                      }
 
-                     perPlayerBuilder.addNumber("teamCount", idx);
-                     perPlayerBuilder.addNumber("requiredKills", var15.getRequiredKills());
+                     perPlayerBuilder.addNumber(S2CRoomDataPacket.TEAM_COUNT, idx);
+                     perPlayerBuilder.addNumber(S2CRoomDataPacket.REQUIRED_KILLS, var15.getRequiredKills());
                      ModMessages.sendToPlayer(perPlayerBuilder.build(), player);
                   }
                }
@@ -581,12 +597,12 @@ public class GameRoom {
          return 0L;
       }
 
-      long remainingTicks = Math.max(0, 12000 - this.tickCount);
+      long remainingTicks = Math.max(0, MAX_TICK_COUNT - this.tickCount);
       return remainingTicks * 50L;
    }
 
    public long getTotalGameDuration() {
-      return 600000L;
+      return MAX_TICK_COUNT * 50L;
    }
 
    public static void register() {

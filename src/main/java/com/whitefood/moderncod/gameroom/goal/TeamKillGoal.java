@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Map.Entry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -13,7 +14,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
 
 public class TeamKillGoal implements GameGoal {
-   private static final int REQUIRED_KILLS = 100;
+   public static final int REQUIRED_KILLS = 100;
    private final Map<String, Integer> teamKills = new HashMap<>();
    private final Map<UUID, Integer> playerKills = new HashMap<>();
    private final Map<UUID, Integer> playerDeaths = new HashMap<>();
@@ -27,19 +28,23 @@ public class TeamKillGoal implements GameGoal {
    }
 
    @Override
+   public MutableComponent getSummary() {
+      return Component.translatable("goal.moderncod.team",
+         Component.literal(Integer.toString(REQUIRED_KILLS)).withStyle(ChatFormatting.RED));
+   }
+
+   @Override
    public Component getDescription() {
-      MutableComponent desc = Component.literal("团队竞赛：")
-         .append(Component.literal(" 100 ").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16733525))))
-         .append("击杀获胜\n");
+      MutableComponent desc = this.getSummary();
       if (!this.teamKills.isEmpty()) {
-         desc.append(Component.literal("\n当前击杀排行榜：\n").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16777045))));
+         desc.append("\n\n").append(Component.translatable("goal.moderncod.leaderboard").withStyle(ChatFormatting.YELLOW));
          this.teamKills
             .entrySet()
             .stream()
             .sorted(Entry.<String, Integer>comparingByValue().reversed())
             .forEach(
-               entry -> desc.append(
-                  Component.literal("  " + entry.getKey() + ": " + entry.getValue() + " 杀\n")
+               entry -> desc.append("\n").append(
+                  Component.translatable("goal.moderncod.entry", entry.getKey(), entry.getValue())
                      .withStyle(Style.EMPTY.withColor(this.getColorByRank(entry.getValue())))
                )
             );
@@ -49,7 +54,7 @@ public class TeamKillGoal implements GameGoal {
    }
 
    private TextColor getColorByRank(int kills) {
-      if (kills >= 100) {
+      if (kills >= REQUIRED_KILLS) {
          return TextColor.fromRgb(16733525);
       } else if (kills >= 15) {
          return TextColor.fromRgb(16755200);
@@ -60,7 +65,7 @@ public class TeamKillGoal implements GameGoal {
 
    @Override
    public boolean isCompleted(GameRoom room) {
-      return this.teamKills.values().stream().anyMatch(kills -> kills >= 100);
+      return this.teamKills.values().stream().anyMatch(kills -> kills >= REQUIRED_KILLS);
    }
 
    @Override
@@ -73,7 +78,7 @@ public class TeamKillGoal implements GameGoal {
          this.playerDeaths.put(victimId, this.playerDeaths.getOrDefault(victimId, 0) + 1);
          this.teamKills.put(killerTeam, this.teamKills.getOrDefault(killerTeam, 0) + 1);
          int currentKills = this.teamKills.get(killerTeam);
-         if (currentKills >= 100) {
+         if (currentKills >= REQUIRED_KILLS) {
             room.stopGame();
          }
       }
@@ -96,7 +101,7 @@ public class TeamKillGoal implements GameGoal {
 
    @Override
    public String getWinningTeam(GameRoom room) {
-      return this.teamKills.entrySet().stream().filter(entry -> entry.getValue() >= 100).map(Entry::getKey).findFirst().orElse(null);
+      return this.teamKills.entrySet().stream().filter(entry -> entry.getValue() >= REQUIRED_KILLS).map(Entry::getKey).findFirst().orElse(null);
    }
 
    private TextColor getTeamColor(String teamName) {
@@ -128,7 +133,7 @@ public class TeamKillGoal implements GameGoal {
    }
 
    public int getRequiredKills() {
-      return 100;
+      return REQUIRED_KILLS;
    }
 
    public void setTeamKills(String teamName, int kills) {

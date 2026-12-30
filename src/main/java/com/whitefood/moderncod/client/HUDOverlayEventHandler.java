@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.client;
 
+import com.whitefood.moderncod.ModernCodMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -8,7 +9,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class HUDOverlayEventHandler {
    public HUDOverlayEventHandler() {
    }

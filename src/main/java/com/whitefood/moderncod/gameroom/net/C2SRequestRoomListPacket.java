@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.net;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import com.whitefood.moderncod.networking.ModMessages;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class C2SRequestRoomListPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<C2SRequestRoomListPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "request_room_list")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "request_room_list")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, C2SRequestRoomListPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> {}, buf -> new C2SRequestRoomListPacket()

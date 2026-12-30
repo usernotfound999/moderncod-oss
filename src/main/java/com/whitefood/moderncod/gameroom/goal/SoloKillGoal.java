@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Map.Entry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -26,12 +27,16 @@ public class SoloKillGoal implements GameGoal {
    }
 
    @Override
+   public MutableComponent getSummary() {
+      return Component.translatable("goal.moderncod.solo",
+         Component.literal(Integer.toString(REQUIRED_KILLS)).withStyle(ChatFormatting.RED));
+   }
+
+   @Override
    public Component getDescription() {
-      MutableComponent desc = Component.literal("个人竞赛：率先获得")
-         .append(Component.literal(" 10 ").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16733525))))
-         .append("击杀的玩家获胜\n");
+      MutableComponent desc = this.getSummary();
       if (!this.playerKills.isEmpty()) {
-         desc.append(Component.literal("\n当前击杀排行榜：\n").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16777045))));
+         desc.append("\n\n").append(Component.translatable("goal.moderncod.leaderboard").withStyle(ChatFormatting.YELLOW));
          this.playerKills
             .entrySet()
             .stream()
@@ -40,8 +45,8 @@ public class SoloKillGoal implements GameGoal {
                entry -> {
                   ServerPlayer player = ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(entry.getKey());
                   if (player != null) {
-                     desc.append(
-                        Component.literal("  " + player.getName().getString() + ": " + entry.getValue() + " 杀\n")
+                     desc.append("\n").append(
+                        Component.translatable("goal.moderncod.entry", player.getName(), entry.getValue())
                            .withStyle(Style.EMPTY.withColor(this.getColorByRank(entry.getValue())))
                      );
                   }
@@ -53,7 +58,7 @@ public class SoloKillGoal implements GameGoal {
    }
 
    private TextColor getColorByRank(int kills) {
-      if (kills >= 10) {
+      if (kills >= REQUIRED_KILLS) {
          return TextColor.fromRgb(16733525);
       } else if (kills >= 8) {
          return TextColor.fromRgb(16755200);
@@ -64,7 +69,7 @@ public class SoloKillGoal implements GameGoal {
 
    @Override
    public boolean isCompleted(GameRoom room) {
-      return this.playerKills.values().stream().anyMatch(kills -> kills >= 10);
+      return this.playerKills.values().stream().anyMatch(kills -> kills >= REQUIRED_KILLS);
    }
 
    @Override
@@ -72,17 +77,14 @@ public class SoloKillGoal implements GameGoal {
       UUID killerId = killer.getUUID();
       this.playerKills.put(killerId, this.playerKills.getOrDefault(killerId, 0) + 1);
       int currentKills = this.playerKills.get(killerId);
-      MutableComponent message = Component.literal(killer.getName().getString())
-         .append(" 击杀了 ")
-         .append(victim.getName())
-         .append(" (")
-         .append(Component.literal(currentKills + "杀").withStyle(Style.EMPTY.withColor(this.getColorByRank(currentKills))))
-         .append(")");
-      if (currentKills >= 10) {
+      Component count = Component.translatable("message.moderncod.kill_count", currentKills)
+         .withStyle(Style.EMPTY.withColor(this.getColorByRank(currentKills)));
+      MutableComponent message = Component.translatable("goal.moderncod.kill", killer.getName(), victim.getName(), count);
+      if (currentKills >= REQUIRED_KILLS) {
          message.append("\n")
             .append(
-               Component.literal(killer.getName().getString() + " 获得了胜利！")
-                  .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16733525)).withBold(true))
+               Component.translatable("message.moderncod.room.player_won", killer.getName())
+                  .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
             );
       }
 
@@ -103,6 +105,6 @@ public class SoloKillGoal implements GameGoal {
 
    @Override
    public UUID getWinningPlayer(GameRoom room) {
-      return this.playerKills.entrySet().stream().filter(entry -> entry.getValue() >= 10).map(Entry::getKey).findFirst().orElse(null);
+      return this.playerKills.entrySet().stream().filter(entry -> entry.getValue() >= REQUIRED_KILLS).map(Entry::getKey).findFirst().orElse(null);
    }
 }

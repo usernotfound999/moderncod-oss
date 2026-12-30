@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.whitefood.moderncod.ModernCodMod;
 import com.mojang.math.Axis;
 import com.whitefood.moderncod.networking.DamageIndicatorMessage;
 import com.whitefood.moderncod.networking.RenderLevelHandler;
@@ -14,10 +15,10 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class RenderGuiHandler {
    public static DamageIndicatorMessage.DamageIndicator lastIndicator = new DamageIndicatorMessage.DamageIndicator();
-   private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/indicator.png");
+   private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/indicator.png");
 
    public RenderGuiHandler() {
    }

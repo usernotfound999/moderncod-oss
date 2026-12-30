@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.RenderGuiHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,7 +14,7 @@ public class DamageIndicatorMessage {
 
    public static class DamageIndicator implements CustomPacketPayload {
       public static final CustomPacketPayload.Type<DamageIndicator> TYPE = new CustomPacketPayload.Type<>(
-         ResourceLocation.fromNamespaceAndPath("moderncod", "damage_indicator")
+         ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "damage_indicator")
       );
       public static final StreamCodec<RegistryFriendlyByteBuf, DamageIndicator> STREAM_CODEC = StreamCodec.of(
          (buf, msg) -> {

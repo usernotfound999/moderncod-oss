@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.ClientKillUIMessageHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -9,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CKillStreakPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CKillStreakPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "kill_streak")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "kill_streak")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CKillStreakPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CKillStreakPacket::new

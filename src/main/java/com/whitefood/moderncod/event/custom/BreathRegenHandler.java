@@ -13,8 +13,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.fml.LogicalSide;
 
 public class BreathRegenHandler {
-   private static final String TAG_LAST_HURT = "breathregen_lastHurt";
-   private static final String TAG_REGEN_TICKS = "breathregen_regenTicks";
+   public static final String TAG_LAST_HURT = "breathregen_lastHurt";
+   public static final String TAG_REGEN_TICKS = "breathregen_regenTicks";
    private static final int WAIT_TICKS = 120;
    private static final int REGEN_DURATION = 40;
 
@@ -30,8 +30,8 @@ public class BreathRegenHandler {
       if (event.getEntity() instanceof ServerPlayer player) {
          CompoundTag var5 = player.getPersistentData();
          long gameTime = player.level().getGameTime();
-         var5.putLong("breathregen_lastHurt", gameTime);
-         var5.remove("breathregen_regenTicks");
+         var5.putLong(TAG_LAST_HURT, gameTime);
+         var5.remove(TAG_REGEN_TICKS);
       }
    }
 
@@ -44,34 +44,32 @@ public class BreathRegenHandler {
                   long gameTime = player.level().getGameTime();
                   float health = player.getHealth();
                   float maxHealth = player.getMaxHealth();
-                  if (!data.contains("breathregen_lastHurt")) {
-                     data.putLong("breathregen_lastHurt", 0L);
+                  if (!data.contains(TAG_LAST_HURT)) {
+                     data.putLong(TAG_LAST_HURT, 0L);
                   }
 
-                  if (data.contains("breathregen_regenTicks")) {
-                     int ticksLeft = data.getInt("breathregen_regenTicks");
-                     if (gameTime - data.getLong("breathregen_lastHurt") < 120L) {
-                        data.remove("breathregen_regenTicks");
+                  if (data.contains(TAG_REGEN_TICKS)) {
+                     int ticksLeft = data.getInt(TAG_REGEN_TICKS);
+                     if (gameTime - data.getLong(TAG_LAST_HURT) < WAIT_TICKS) {
+                        data.remove(TAG_REGEN_TICKS);
                      } else {
                         if (ticksLeft > 0 && health < maxHealth) {
                            float amountPerTick = (maxHealth - health) / ticksLeft;
                            player.setHealth(Math.min(maxHealth, health + amountPerTick));
                            if (!(Math.abs(player.getHealth() - maxHealth) < 0.05F) && ticksLeft > 1) {
-                              data.putInt("breathregen_regenTicks", ticksLeft - 1);
+                              data.putInt(TAG_REGEN_TICKS, ticksLeft - 1);
                            } else {
-                              data.remove("breathregen_regenTicks");
+                              data.remove(TAG_REGEN_TICKS);
                            }
                         } else {
-                           data.remove("breathregen_regenTicks");
+                           data.remove(TAG_REGEN_TICKS);
                         }
                      }
-                  } else {
-                     if (health < maxHealth && gameTime - data.getLong("breathregen_lastHurt") >= 120L && !data.contains("breathregen_regenTicks")) {
-                        data.putInt("breathregen_regenTicks", 40);
-                        ModMessages.sendToPlayer(
-                           new S2CPlayerSoundsPacket(player.getX(), player.getY(), player.getZ(), (SoundEvent)ModSounds.BREATHING.get()), player
-                        );
-                     }
+                  } else if (health < maxHealth && gameTime - data.getLong(TAG_LAST_HURT) >= WAIT_TICKS) {
+                     data.putInt(TAG_REGEN_TICKS, REGEN_DURATION);
+                     ModMessages.sendToPlayer(
+                        new S2CPlayerSoundsPacket(player.getX(), player.getY(), player.getZ(), (SoundEvent)ModSounds.BREATHING.get()), player
+                     );
                   }
                }
             }

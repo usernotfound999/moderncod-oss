@@ -1,5 +1,8 @@
 package com.whitefood.moderncod.callingcard;
 
+import com.whitefood.moderncod.ModernCodMod;
+import com.whitefood.moderncod.config.ModernCodConfig;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -10,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * or WebP (WebP may even be animated). Byte-level parsing lives in {@link ImageBytes}.</p>
  */
 public final class CallingCard {
-   public static final String NAMESPACE = "moderncod";
+   public static final String NAMESPACE = ModernCodMod.MODID;
    public static final String NO_HASH = "";
    public static final int MAX_DIMENSION = ImageBytes.MAX_DIMENSION;
    public static final ResourceLocation DEFAULT_IMAGE =
@@ -83,7 +86,20 @@ public final class CallingCard {
       return ImageBytes.imageSize(data);
    }
 
-   public static String validate(byte[] data, int maxBytes) {
+   public static CallingCardError validate(byte[] data, int maxBytes) {
       return ImageBytes.validate(data, maxBytes);
+   }
+
+   public static Component errorMessage(CallingCardError error) {
+      return switch (error) {
+         case EMPTY -> Component.translatable("error.moderncod.card.empty");
+         case TOO_LARGE -> Component.translatable("error.moderncod.card.too_large", ModernCodConfig.maxUploadKb());
+         case INVALID_FORMAT -> Component.translatable("error.moderncod.card.invalid_format");
+         case DIMENSIONS_EXCEEDED -> Component.translatable("error.moderncod.card.dimensions", MAX_DIMENSION, MAX_DIMENSION);
+         case READ_FAILED -> Component.translatable("error.moderncod.card.read_failed");
+         case DECODE_FAILED -> Component.translatable("error.moderncod.card.decode_failed");
+         case SAVE_FAILED -> Component.translatable("error.moderncod.card.save_failed");
+         case DISABLED -> Component.translatable("error.moderncod.card.disabled");
+      };
    }
 }

@@ -33,6 +33,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public abstract class BaseItemShield extends Item implements GeoItem {
    public static final float MAX_ABSORPTION = 60.0F;
+   public static final int USE_DURATION_TICKS = 44;
+   public static final String TAG_START_TIME = "ShieldStartTime";
+   private static final String TAG_USING_SLOT = "ShieldUsingSlot";
    private static final RawAnimation USE_ANIM = RawAnimation.begin().thenPlay("use");
    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
    private static final RawAnimation DRAW_ANIM = RawAnimation.begin().thenPlay("draw");
@@ -90,7 +93,7 @@ public abstract class BaseItemShield extends Item implements GeoItem {
       if (player != null && player.level().isClientSide) {
          CompoundTag tag = player.getPersistentData();
          boolean isUsing = tag.getBoolean(this.getNBTKey());
-         int usingSlot = tag.getInt("ShieldUsingSlot");
+         int usingSlot = tag.getInt(TAG_USING_SLOT);
          ItemStack expectedStack = player.getInventory().getItem(usingSlot);
          BaseItemShield.ShieldUseState animState = this.animStates.computeIfAbsent(player.getUUID(), u -> new BaseItemShield.ShieldUseState());
          AnimationController<?> controller = state.getController();
@@ -140,8 +143,8 @@ public abstract class BaseItemShield extends Item implements GeoItem {
       }
 
       tag.putBoolean(key, true);
-      tag.putLong("ShieldStartTime", world.getGameTime());
-      tag.putInt("ShieldUsingSlot", player.getInventory().selected);
+      tag.putLong(TAG_START_TIME, world.getGameTime());
+      tag.putInt(TAG_USING_SLOT, player.getInventory().selected);
       if (!world.isClientSide) {
          world.playSound(null, player.getX(), player.getY(), player.getZ(), (SoundEvent)ModSounds.SHIELD_USING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
       } else {
@@ -155,8 +158,8 @@ public abstract class BaseItemShield extends Item implements GeoItem {
    protected void stopUsing(Level world, Player player, boolean playDraw) {
       CompoundTag tag = player.getPersistentData();
       tag.remove(this.getNBTKey());
-      tag.remove("ShieldStartTime");
-      tag.remove("ShieldUsingSlot");
+      tag.remove(TAG_START_TIME);
+      tag.remove(TAG_USING_SLOT);
       BaseItemShield.ShieldUseState state = this.animStates.get(player.getUUID());
       if (state != null) {
          state.reset();
@@ -176,8 +179,8 @@ public abstract class BaseItemShield extends Item implements GeoItem {
          CompoundTag tag = player.getPersistentData();
          String key = this.getNBTKey();
          boolean isUsing = tag.getBoolean(key);
-         long startTime = tag.getLong("ShieldStartTime");
-         int usingSlot = tag.getInt("ShieldUsingSlot");
+         long startTime = tag.getLong(TAG_START_TIME);
+         int usingSlot = tag.getInt(TAG_USING_SLOT);
          boolean isCurrent = slot == usingSlot && stack.getItem() == this;
          if (isUsing && !this.canStartUsing(player)) {
             this.stopUsing(world, player, true);
@@ -185,7 +188,7 @@ public abstract class BaseItemShield extends Item implements GeoItem {
             if (isUsing && !player.getMainHandItem().equals(stack)) {
                this.stopUsing(world, player, true);
             } else {
-               if (isUsing && world.getGameTime() - startTime >= 44L) {
+               if (isUsing && world.getGameTime() - startTime >= USE_DURATION_TICKS) {
                   this.onUseCompleted(world, player, stack);
                   this.stopUsing(world, player, true);
                }

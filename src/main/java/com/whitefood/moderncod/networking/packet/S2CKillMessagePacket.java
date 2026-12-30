@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.KillMessageHandler;
 import com.whitefood.moderncod.networking.data.KillMessageData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -10,7 +11,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CKillMessagePacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CKillMessagePacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "kill_message")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "kill_message")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CKillMessagePacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CKillMessagePacket::new
@@ -54,8 +55,7 @@ public class S2CKillMessagePacket implements CustomPacketPayload {
       try {
          KillMessageHandler.onKillMessageReceived(msg);
       } catch (Exception e) {
-         System.err.println("Error handling kill message: " + e.getMessage());
-         e.printStackTrace();
+         ModernCodMod.LOGGER.error("Failed to handle kill message", e);
       }
    }
 }

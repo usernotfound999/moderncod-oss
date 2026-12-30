@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.animation.Slide;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -9,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CSlide implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CSlide> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "s2c_slide")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "s2c_slide")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CSlide> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> {

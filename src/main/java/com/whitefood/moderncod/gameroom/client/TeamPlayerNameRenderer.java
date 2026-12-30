@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.client;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.manager.TeamManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -11,7 +12,7 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class TeamPlayerNameRenderer {
    private static final Component TEAM_MARKER = Component.literal("▲ ").withStyle(ChatFormatting.GREEN);
    private static TeamManager teamManager;

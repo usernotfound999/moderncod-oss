@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.client;
 
+import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.gameroom.net.C2SJoinRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SLeaveRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SRequestRoomListPacket;
@@ -40,7 +41,7 @@ public class PlayerGameRoomGUI extends ModernCodMenuScreen {
    private int visibleRows;
 
    public PlayerGameRoomGUI() {
-      super(Component.literal("游戏房间"));
+      super(Component.translatable("gui.moderncod.room.title"));
    }
 
    @Override
@@ -66,13 +67,13 @@ public class PlayerGameRoomGUI extends ModernCodMenuScreen {
       int y = this.top + this.panelHeight - 40;
       int buttonWidth = Math.min(80, (this.panelWidth - 50) / 4);
       int step = buttonWidth + 10;
-      this.refreshButton = this.addRenderableWidget(Button.builder(Component.literal("刷新房间列表"), button -> this.refreshRoomList())
+      this.refreshButton = this.addRenderableWidget(Button.builder(Component.translatable("gui.moderncod.room.refresh"), button -> this.refreshRoomList())
          .bounds(x, y, buttonWidth, 20).build());
-      this.joinButton = this.addRenderableWidget(Button.builder(Component.literal("加入房间"), button -> this.joinSelectedRoom())
+      this.joinButton = this.addRenderableWidget(Button.builder(Component.translatable("gui.moderncod.room.join"), button -> this.joinSelectedRoom())
          .bounds(x + step, y, buttonWidth, 20).build());
-      this.leaveButton = this.addRenderableWidget(Button.builder(Component.literal("离开房间"), button -> this.leaveCurrentRoom())
+      this.leaveButton = this.addRenderableWidget(Button.builder(Component.translatable("gui.moderncod.room.leave"), button -> this.leaveCurrentRoom())
          .bounds(x + 2 * step, y, buttonWidth, 20).build());
-      this.addRenderableWidget(Button.builder(Component.literal("关闭"), button -> this.onClose())
+      this.addRenderableWidget(Button.builder(Component.translatable("gui.moderncod.close"), button -> this.onClose())
          .bounds(x + 3 * step, y, buttonWidth, 20).build());
       this.updateButtonStates();
    }
@@ -80,20 +81,20 @@ public class PlayerGameRoomGUI extends ModernCodMenuScreen {
    @Override
    protected void renderContent(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
       int roomX = this.left + 20;
-      int modeX = this.left + this.panelWidth * 150 / WIDTH;
+      int modeX = this.left + this.panelWidth * 125 / WIDTH;
       int playersX = this.left + this.panelWidth * 250 / WIDTH;
       int statusX = this.left + this.panelWidth * 320 / WIDTH;
       int right = this.left + this.panelWidth - 10;
-      gui.drawCenteredString(this.font, "游戏房间列表", this.left + this.panelWidth / 2, this.top + 5, Color.WHITE.getRGB());
-      gui.drawString(this.font, "房间ID", roomX, this.top + 30, Color.LIGHT_GRAY.getRGB());
-      gui.drawString(this.font, "模式", modeX, this.top + 30, Color.LIGHT_GRAY.getRGB());
-      gui.drawString(this.font, "玩家", playersX, this.top + 30, Color.LIGHT_GRAY.getRGB());
-      gui.drawString(this.font, "状态", statusX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawCenteredString(this.font, this.getTitle(), this.left + this.panelWidth / 2, this.top + 5, Color.WHITE.getRGB());
+      gui.drawString(this.font, Component.translatable("gui.moderncod.room.id"), roomX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawString(this.font, Component.translatable("gui.moderncod.room.mode"), modeX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawString(this.font, Component.translatable("gui.moderncod.room.players"), playersX, this.top + 30, Color.LIGHT_GRAY.getRGB());
+      gui.drawString(this.font, Component.translatable("gui.moderncod.room.status"), statusX, this.top + 30, Color.LIGHT_GRAY.getRGB());
       gui.fill(this.left + 10, this.top + 50, right, this.top + 51, Color.GRAY.getRGB());
 
       int end = Math.min(this.firstRow + this.visibleRows, this.roomEntries.size());
       if (this.roomEntries.size() > this.visibleRows) {
-         String range = (this.firstRow + 1) + "–" + end + " / " + this.roomEntries.size();
+         Component range = Component.translatable("gui.moderncod.room.range", this.firstRow + 1, end, this.roomEntries.size());
          gui.drawString(this.font, range, right - this.font.width(range), this.top + 5, Color.LIGHT_GRAY.getRGB());
       }
       for (int i = this.firstRow; i < end; i++) {
@@ -109,9 +110,19 @@ public class PlayerGameRoomGUI extends ModernCodMenuScreen {
             && mouseY >= rowTop && mouseY < rowTop + ROW_HEIGHT) {
             this.setTooltipForNextRenderPass(Component.literal(entry.roomId()));
          }
-         gui.drawString(this.font, entry.mode().toString(), modeX, y, Color.WHITE.getRGB());
-         gui.drawString(this.font, entry.playerCount() + "/16", playersX, y, Color.WHITE.getRGB());
-         gui.drawString(this.font, entry.isRunning() ? "游戏中" : "等待中", statusX, y,
+         Component mode = entry.mode().getDisplayName();
+         int modeWidth = playersX - modeX - 4;
+         if (this.font.width(mode) > modeWidth) {
+            gui.drawString(this.font, this.font.plainSubstrByWidth(mode.getString(), modeWidth), modeX, y, Color.WHITE.getRGB());
+            if (mouseX >= modeX && mouseX < playersX && mouseY >= rowTop && mouseY < rowTop + ROW_HEIGHT) {
+               this.setTooltipForNextRenderPass(mode);
+            }
+         } else {
+            gui.drawString(this.font, mode, modeX, y, Color.WHITE.getRGB());
+         }
+         gui.drawString(this.font, Component.translatable("gui.moderncod.room.capacity", entry.playerCount(), GameRoom.MAX_PLAYERS),
+            playersX, y, Color.WHITE.getRGB());
+         gui.drawString(this.font, GameRoom.statusText(entry.isRunning()), statusX, y,
             entry.isRunning() ? Color.RED.getRGB() : Color.GREEN.getRGB());
       }
    }

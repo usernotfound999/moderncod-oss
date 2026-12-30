@@ -15,11 +15,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import org.slf4j.Logger;
 
 @Mod(ModernCodMod.MODID)
@@ -49,6 +52,8 @@ public class ModernCodMod {
 
       @SubscribeEvent
       public static void onClientSetup(FMLClientSetupEvent event) {
+         IConfigScreenFactory factory = ConfigurationScreen::new;
+         ModList.get().getModContainerById(MODID).orElseThrow().registerExtensionPoint(IConfigScreenFactory.class, factory);
          WheelMenu.setupClient(event);
          WeaponHudRegistry.initDefaults();
       }

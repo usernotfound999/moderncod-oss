@@ -1,14 +1,16 @@
 package com.whitefood.moderncod.client.data;
 
+import com.whitefood.moderncod.ModernCodMod;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 public class WeaponHudRegistry {
-   public static final ResourceLocation DEFAULT_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/melee_icon.png");
-   private static final ResourceLocation SWORD_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/sword_icon.png");
-   private static final ResourceLocation AXE_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/axe_icon.png");
-   private static final ResourceLocation BOW_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/bow_icon.png");
+   public static final ResourceLocation DEFAULT_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/melee_icon.png");
+   private static final ResourceLocation SWORD_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/sword_icon.png");
+   private static final ResourceLocation AXE_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/axe_icon.png");
+   private static final ResourceLocation BOW_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/bow_icon.png");
    private static final Map<String, ResourceLocation> weaponHudMap = new HashMap<>();
 
    public WeaponHudRegistry() {
@@ -24,7 +26,7 @@ public class WeaponHudRegistry {
          if (texture != null) {
             return texture;
          } else {
-            String lower = weaponId.toLowerCase();
+             String lower = weaponId.toLowerCase(Locale.ROOT);
             if (lower.contains("sword")) {
                return SWORD_TEXTURE;
             } else if (lower.contains("axe")) {

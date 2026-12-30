@@ -22,7 +22,7 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
    private int modelScale;
 
    public PlayerMainGUI() {
-      super(Component.literal("玩家主菜单"));
+      super(Component.translatable("gui.moderncod.menu.title"));
    }
 
    @Override
@@ -46,28 +46,29 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
       int buttonSpacing = (int)(this.currentHeight * 0.03F);
       int buttonY = Math.max(this.top + (int)(this.currentHeight * 0.05F), this.titleY + this.font.lineHeight + 3);
       this.addRenderableWidget(
-         Button.builder(Component.literal("房间列表"), button -> this.openRoomListGUI()).bounds(buttonAreaX, buttonY, buttonWidth, buttonHeight).build()
+         Button.builder(Component.translatable("gui.moderncod.room.title"), button -> this.openRoomListGUI())
+            .bounds(buttonAreaX, buttonY, buttonWidth, buttonHeight).build()
       );
       buttonY += buttonHeight + buttonSpacing;
       this.addRenderableWidget(
-         Button.builder(Component.literal("枪械配装"), button -> this.handleGunLoadout())
+         Button.builder(Component.translatable("gui.moderncod.menu.loadouts"), button -> this.handleGunLoadout())
             .bounds(buttonAreaX, buttonY, buttonWidth, buttonHeight)
             .build()
       );
       buttonY += buttonHeight + buttonSpacing;
       this.addRenderableWidget(
-         Button.builder(Component.literal("名牌选择"), button -> this.openNameplateSelection())
+         Button.builder(Component.translatable("gui.moderncod.card.title"), button -> this.openNameplateSelection())
             .bounds(buttonAreaX, buttonY, buttonWidth, buttonHeight)
             .build()
       );
       buttonY += buttonHeight + buttonSpacing;
       this.addRenderableWidget(
-         Button.builder(Component.literal("数据统计"), button -> this.handleStatistics())
+         Button.builder(Component.translatable("gui.moderncod.menu.statistics"), button -> this.handleStatistics())
             .bounds(buttonAreaX, buttonY, buttonWidth, buttonHeight)
             .build()
       );
       this.addRenderableWidget(
-         Button.builder(Component.literal("关闭菜单"), button -> this.onClose())
+         Button.builder(Component.translatable("gui.moderncod.close"), button -> this.onClose())
             .bounds(buttonAreaX, this.top + this.currentHeight - (int)(this.currentHeight * 0.1F), buttonWidth, buttonHeight)
             .build()
       );
@@ -79,7 +80,7 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
       int bottom = this.top + this.currentHeight;
       gui.fill(this.left, this.top, split, bottom, -870704614);
       gui.fill(split, this.top, split + 2, bottom, -11184811);
-      gui.drawCenteredString(this.font, "玩家菜单", this.left + this.currentWidth / 2, this.titleY, 0xFFFFFF);
+      gui.drawCenteredString(this.font, this.getTitle(), this.left + this.currentWidth / 2, this.titleY, 0xFFFFFF);
 
       LocalPlayer player = this.minecraft.player;
       if (player != null) {
@@ -97,7 +98,8 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
    private void handleGunLoadout() {
       LocalPlayer player = this.minecraft.player;
       if (player != null) {
-         player.sendSystemMessage(Component.literal("枪械配装功能即将开放"));
+         player.sendSystemMessage(Component.translatable("gui.moderncod.menu.coming_soon",
+            Component.translatable("gui.moderncod.menu.loadouts")));
       }
    }
 
@@ -110,7 +112,8 @@ public class PlayerMainGUI extends ModernCodMenuScreen {
    private void handleStatistics() {
       LocalPlayer player = this.minecraft.player;
       if (player != null) {
-         player.sendSystemMessage(Component.literal("数据统计功能即将开放"));
+         player.sendSystemMessage(Component.translatable("gui.moderncod.menu.coming_soon",
+            Component.translatable("gui.moderncod.menu.statistics")));
       }
    }
 

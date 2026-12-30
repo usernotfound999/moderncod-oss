@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.whitefood.moderncod.ModernCodMod;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.client.resource.index.ClientGunIndex;
 import com.whitefood.moderncod.client.data.WeaponHudRegistry;
@@ -26,10 +27,10 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class KillMessageHandler {
    private static final List<KillMessageHandler.KillMessage> killMessages = new ArrayList<>();
-   private static final ResourceLocation HEADSHOT_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/headshot.png");
+   private static final ResourceLocation HEADSHOT_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/headshot.png");
 
    public KillMessageHandler() {
    }

@@ -1,12 +1,13 @@
 package com.whitefood.moderncod.networking;
 
+import com.whitefood.moderncod.ModernCodMod;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class RenderLevelHandler {
    public static float curTick;
 

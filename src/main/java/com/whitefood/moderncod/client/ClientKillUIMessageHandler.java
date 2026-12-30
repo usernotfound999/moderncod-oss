@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.client;
 
 import com.ibm.icu.impl.Pair;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.event.custom.PlayerImageManager;
 import java.util.LinkedList;
 import java.util.List;
@@ -20,7 +21,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class ClientKillUIMessageHandler {
    private static final Queue<Pair<String, Component>> messageQueue = new LinkedList<>();
    private static long displayUntil = 0L;
@@ -45,8 +46,7 @@ public class ClientKillUIMessageHandler {
    }
 
    public static void displayKillStreakMessage(int killStreak, String entityName) {
-      String killStreakMessageText = killStreak + "杀";
-      killStreakMessage = Pair.of(entityName, Component.literal(killStreakMessageText));
+      killStreakMessage = Pair.of(entityName, Component.translatable("message.moderncod.kill_count", killStreak));
       killStreakMessageTime = System.currentTimeMillis() + 3000L;
       isKillStreakMessageActive = false;
    }

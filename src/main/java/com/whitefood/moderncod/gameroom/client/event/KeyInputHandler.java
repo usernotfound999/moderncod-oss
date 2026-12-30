@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.client.event;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.client.PlayerMainGUI;
 import com.whitefood.moderncod.util.KeyBinding;
 import net.minecraft.client.Minecraft;
@@ -8,7 +9,7 @@ import net.neoforged.neoforge.client.event.InputEvent.Key;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class KeyInputHandler {
    public KeyInputHandler() {
    }

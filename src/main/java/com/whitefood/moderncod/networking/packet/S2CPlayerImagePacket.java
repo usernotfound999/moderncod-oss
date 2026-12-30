@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.callingcard.CallingCard;
 import com.whitefood.moderncod.client.ClientImageDataManager;
 import java.util.UUID;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public class S2CPlayerImagePacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CPlayerImagePacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "player_image")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "player_image")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CPlayerImagePacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CPlayerImagePacket::new

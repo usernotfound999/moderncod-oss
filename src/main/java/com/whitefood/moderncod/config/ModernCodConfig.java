@@ -19,23 +19,29 @@ public final class ModernCodConfig {
 
    static {
       ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
-      builder.comment("Calling card (nameplate) settings").push("calling_cards");
+      builder.comment("Calling card (nameplate) settings")
+         .translation("moderncod.configuration.calling_cards").push("calling_cards");
       CUSTOM_CARDS_ENABLED = builder
          .comment("Whether players may pick a custom calling card from the callingCardsDir folder.")
+         .translation("moderncod.configuration.customCardsEnabled")
          .define("customCardsEnabled", true);
       CALLING_CARDS_DIR = builder
          .comment("Folder, relative to the game directory (not the config directory), scanned for",
             "custom calling card images. PNG and WebP (including animated WebP) are supported.")
+         .translation("moderncod.configuration.callingCardsDir")
          .define("callingCardsDir", "moderncod/custom_calling_cards");
       MAX_UPLOAD_KB = builder
          .comment("Maximum size (in KB) of a custom calling card image. Larger files are rejected.")
+         .translation("moderncod.configuration.maxUploadKb")
          .defineInRange("maxUploadKb", 300, 1, 10240);
       MAX_CACHE_MB = builder
          .comment("Maximum size (in MB) the server-side calling card cache may use on disk.")
+         .translation("moderncod.configuration.maxCacheMb")
          .defineInRange("maxCacheMb", 256, 1, 10240);
       MAX_WEBP_FRAMES = builder
          .comment("Maximum number of frames kept from an animated WebP calling card.",
             "The decoder also applies a hard 64 MiB RGBA memory limit.")
+         .translation("moderncod.configuration.maxWebpFrames")
          .defineInRange("maxWebpFrames", 120, 1, 512);
       builder.pop();
       SPEC = builder.build();

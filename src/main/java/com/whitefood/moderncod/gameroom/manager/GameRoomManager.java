@@ -24,7 +24,7 @@ public class GameRoomManager {
 
    public void createRoom(String id, GameModeType mode) {
       if (this.rooms.containsKey(id)) {
-         throw new IllegalArgumentException("房间已存在: " + id);
+         throw new IllegalArgumentException("Room already exists: " + id);
       }
 
       GameRoom room = new GameRoom(id, this.level);

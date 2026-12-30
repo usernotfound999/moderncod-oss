@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.client;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.util.HotbarScrollLogic;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -9,7 +10,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 @OnlyIn(Dist.CLIENT)
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class HotbarScrollEventListener {
    public HotbarScrollEventListener() {
    }

@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.net;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import com.whitefood.moderncod.gameroom.util.RespawnUtil;
@@ -12,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class C2SLeaveRoomPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<C2SLeaveRoomPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "leave_room")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "leave_room")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, C2SLeaveRoomPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.encode(buf), C2SLeaveRoomPacket::decode

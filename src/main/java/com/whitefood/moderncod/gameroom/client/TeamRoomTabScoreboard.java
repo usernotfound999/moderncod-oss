@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.client;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.manager.TeamManager;
 import com.whitefood.moderncod.gameroom.net.S2CRoomDataPacket;
 import java.util.ArrayList;
@@ -13,13 +14,14 @@ import java.util.Map.Entry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class TeamRoomTabScoreboard {
    private static final Minecraft mc = Minecraft.getInstance();
    private static boolean isTabOpen = false;
@@ -40,31 +42,31 @@ public class TeamRoomTabScoreboard {
    }
 
    public static void handleScoreDataPacket(S2CRoomDataPacket packet) {
-      currentRoomId = packet.getString("roomId").orElse("");
-      playerTeam = packet.getString("playerTeam").orElse("");
+      currentRoomId = packet.getString(S2CRoomDataPacket.ROOM_ID).orElse("");
+      playerTeam = packet.getString(S2CRoomDataPacket.PLAYER_TEAM).orElse("");
       teamScores.clear();
       teamPlayers.clear();
-      int teamCount = packet.getNumber("teamCount").orElse(0).intValue();
+      int teamCount = packet.getNumber(S2CRoomDataPacket.TEAM_COUNT).orElse(0).intValue();
 
       for (int i = 0; i < teamCount; i++) {
-         String teamName = packet.getString("team" + i).orElse("未知队伍");
-         int score = packet.getNumber("score" + i).orElse(0).intValue();
+         String teamName = packet.getString(S2CRoomDataPacket.TEAM_PREFIX + i).orElse("");
+         int score = packet.getNumber(S2CRoomDataPacket.SCORE_PREFIX + i).orElse(0).intValue();
          teamScores.put(teamName, score);
          teamPlayers.put(teamName, new ArrayList<>());
       }
 
-      requiredKills = packet.getNumber("requiredKills").orElse(0).intValue();
+      requiredKills = packet.getNumber(S2CRoomDataPacket.REQUIRED_KILLS).orElse(0).intValue();
       Minecraft mc = Minecraft.getInstance();
 
       for (String key : packet.numberData.keySet()) {
-         if (key.startsWith("playerKills_")) {
-            String uuidStr = key.substring("playerKills_".length());
+         if (key.startsWith(S2CRoomDataPacket.KILLS_PREFIX)) {
+            String uuidStr = key.substring(S2CRoomDataPacket.KILLS_PREFIX.length());
 
             try {
                UUID uuid = UUID.fromString(uuidStr);
                int kills = packet.getNumber(key).orElse(0).intValue();
-               int deaths = packet.getNumber("playerDeaths_" + uuidStr).orElse(0).intValue();
-               String playerName = getPlayerName(uuid);
+               int deaths = packet.getNumber(S2CRoomDataPacket.DEATHS_PREFIX + uuidStr).orElse(0).intValue();
+               Component playerName = getPlayerName(uuid);
                addPlayerToTeam(uuid, playerName, kills, deaths);
             } catch (IllegalArgumentException var10) {
             }
@@ -78,7 +80,7 @@ public class TeamRoomTabScoreboard {
       lastUpdateTime = System.currentTimeMillis();
    }
 
-   private static void addPlayerToTeam(UUID uuid, String playerName, int kills, int deaths) {
+   private static void addPlayerToTeam(UUID uuid, Component playerName, int kills, int deaths) {
       LocalPlayer localPlayer = mc.player;
       if (localPlayer != null && localPlayer.getUUID().equals(uuid)) {
          if (playerTeam != null && !playerTeam.isEmpty() && teamPlayers.containsKey(playerTeam)) {
@@ -107,16 +109,13 @@ public class TeamRoomTabScoreboard {
       }
    }
 
-   private static String getPlayerName(UUID uuid) {
+   private static Component getPlayerName(UUID uuid) {
       LocalPlayer localPlayer = mc.player;
       if (localPlayer != null && localPlayer.getUUID().equals(uuid)) {
-         return localPlayer.getName().getString();
-      } else if (mc.level != null) {
-         Player player = mc.level.getPlayerByUUID(uuid);
-         return player != null ? player.getDisplayName().getString() : "玩家" + uuid.toString().substring(0, 8);
-      } else {
-         return "玩家" + uuid.toString().substring(0, 8);
+         return localPlayer.getName();
       }
+      Player player = mc.level == null ? null : mc.level.getPlayerByUUID(uuid);
+      return player != null ? player.getDisplayName() : Component.translatable("scoreboard.moderncod.unknown_player", uuid.toString().substring(0, 8));
    }
 
    @SubscribeEvent
@@ -128,7 +127,7 @@ public class TeamRoomTabScoreboard {
          int screenWidth = mc.getWindow().getGuiScaledWidth();
          int screenHeight = mc.getWindow().getGuiScaledHeight();
          int padding = 8;
-         int tableWidth = (int)(screenWidth * 0.5);
+         int tableWidth = Math.min(screenWidth - 16, Math.max(320, screenWidth / 2));
          int lineHeight = 9;
          int headerHeight = lineHeight + 6;
          int rowHeight = lineHeight + 3;
@@ -143,15 +142,12 @@ public class TeamRoomTabScoreboard {
          int y = (screenHeight - tableHeight) / 2;
          drawBackground(graphics, x, y, tableWidth, tableHeight);
          int infoY = y + padding;
-         graphics.drawString(mc.font, "房间: " + currentRoomId, x + padding, infoY, -5592406, false);
-         graphics.drawString(
-            mc.font,
-            "目标: 达到" + requiredKills + "击杀",
-            x + tableWidth - mc.font.width("目标: 达到" + requiredKills + "击杀") - padding,
-            infoY,
-            -5592406,
-            false
-         );
+         Component room = Component.translatable("scoreboard.moderncod.room", currentRoomId);
+         Component goal = Component.translatable("scoreboard.moderncod.goal", requiredKills);
+         int goalX = x + tableWidth - mc.font.width(goal) - padding;
+         graphics.drawString(mc.font, mc.font.plainSubstrByWidth(room.getString(), Math.max(0, goalX - x - padding * 2)),
+            x + padding, infoY, -5592406, false);
+         graphics.drawString(mc.font, goal, goalX, infoY, -5592406, false);
          int separatorY = infoY + lineHeight + padding;
          graphics.fill(x + padding, separatorY, x + tableWidth - padding, separatorY + 1, -2130706433);
          int currentY = separatorY + padding;
@@ -167,8 +163,10 @@ public class TeamRoomTabScoreboard {
                teamColor = -16777046;
             }
 
+            Component label = teamName.isEmpty() ? Component.translatable("scoreboard.moderncod.unknown_team") : Component.literal(teamName);
             int blockHeight = renderTeamBlock(
-               graphics, x, currentY, tableWidth, headerHeight, rowHeight, teamName + " (总分: " + teamScore + ")", teamColor, players
+               graphics, x, currentY, tableWidth, headerHeight, rowHeight,
+               Component.translatable("scoreboard.moderncod.team_score", label, teamScore), teamColor, players
             );
             currentY += blockHeight + padding;
          }
@@ -190,7 +188,7 @@ public class TeamRoomTabScoreboard {
       int width,
       int headerHeight,
       int rowHeight,
-      String teamName,
+      Component teamName,
       int teamColor,
       List<TeamRoomTabScoreboard.PlayerStats> players
    ) {
@@ -200,10 +198,10 @@ public class TeamRoomTabScoreboard {
       int separatorY = y + headerHeight - 4;
       graphics.fill(x + 5, separatorY, x + width - 5, separatorY + 1, -2130706433);
       int headerY = y + headerHeight;
-      graphics.drawString(mc.font, "玩家", x + 10, headerY, -5592406, false);
-      graphics.drawString(mc.font, "击杀", x + nameColumnWidth + 5, headerY, -5592406, false);
-      graphics.drawString(mc.font, "死亡", x + nameColumnWidth + statColumnWidth + 5, headerY, -5592406, false);
-      graphics.drawString(mc.font, "得分", x + nameColumnWidth + statColumnWidth * 2 + 5, headerY, -5592406, false);
+      graphics.drawString(mc.font, Component.translatable("scoreboard.moderncod.player"), x + 10, headerY, -5592406, false);
+      graphics.drawString(mc.font, Component.translatable("scoreboard.moderncod.kills"), x + nameColumnWidth + 5, headerY, -5592406, false);
+      graphics.drawString(mc.font, Component.translatable("scoreboard.moderncod.deaths"), x + nameColumnWidth + statColumnWidth + 5, headerY, -5592406, false);
+      graphics.drawString(mc.font, Component.translatable("scoreboard.moderncod.score"), x + nameColumnWidth + statColumnWidth * 2 + 5, headerY, -5592406, false);
       drawVerticalSeparators(graphics, x, y, width, nameColumnWidth, statColumnWidth, headerHeight, players.size() * rowHeight);
 
       for (int i = 0; i < players.size(); i++) {
@@ -256,21 +254,13 @@ public class TeamRoomTabScoreboard {
    }
 
    private static class PlayerStats {
-      String name;
+      Component name;
       UUID uuid;
       int kills;
       int deaths;
       int score;
 
-      PlayerStats(String name, UUID uuid) {
-         this.name = name;
-         this.uuid = uuid;
-         this.kills = 0;
-         this.deaths = 0;
-         this.score = 0;
-      }
-
-      PlayerStats(String name, UUID uuid, int kills, int deaths) {
+      PlayerStats(Component name, UUID uuid, int kills, int deaths) {
          this.name = name;
          this.uuid = uuid;
          this.kills = kills;

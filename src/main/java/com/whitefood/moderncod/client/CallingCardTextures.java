@@ -3,6 +3,7 @@ package com.whitefood.moderncod.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.callingcard.CallingCard;
+import com.whitefood.moderncod.callingcard.CallingCardError;
 import com.whitefood.moderncod.callingcard.ImageBytes;
 import com.whitefood.moderncod.callingcard.WebpAnimation;
 import com.whitefood.moderncod.config.ModernCodConfig;
@@ -30,7 +31,7 @@ import org.ngengine.webp.decoder.WebPDecoder;
  *
  * <p>Must only be touched from the client render thread.</p>
  */
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public final class CallingCardTextures {
    private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
    private static final Map<String, int[]> SIZES = new HashMap<>();
@@ -80,7 +81,7 @@ public final class CallingCardTextures {
       if (TEXTURES.containsKey(hash)) {
          return true;
       }
-      String error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
+      CallingCardError error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
       if (error != null) {
          ModernCodMod.LOGGER.warn("[moderncod] Refusing calling card {}: {}", hash, error);
          return false;

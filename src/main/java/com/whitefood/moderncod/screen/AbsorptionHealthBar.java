@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.screen;
 
+import com.whitefood.moderncod.ModernCodMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -9,9 +10,9 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class AbsorptionHealthBar {
-   private static final ResourceLocation NEW_HEALTH_BAR_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/modern_ui.png");
+   private static final ResourceLocation NEW_HEALTH_BAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/modern_ui.png");
 
    public AbsorptionHealthBar() {
    }

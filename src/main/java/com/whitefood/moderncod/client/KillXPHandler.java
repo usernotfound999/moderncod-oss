@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.client;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.networking.packet.S2CKillXPMessagePacket;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -14,7 +15,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class KillXPHandler {
    private static int accumulatedXP = 0;
    private static final Map<Component, KillXPHandler.SpecialTextEntry> specialTexts = new LinkedHashMap<>();
@@ -76,7 +77,7 @@ public class KillXPHandler {
          guiGraphics.pose().pushPose();
          guiGraphics.pose().scale(scale, scale, 1.0F);
          int color = 16777215 | (int)(alpha * 255.0F) << 24;
-         Component xpMessage = Component.literal("+XP " + accumulatedXP).withStyle(ChatFormatting.YELLOW);
+         Component xpMessage = Component.translatable("hud.moderncod.xp", accumulatedXP).withStyle(ChatFormatting.YELLOW);
          guiGraphics.drawString(Minecraft.getInstance().font, xpMessage, scaledBaseX, scaledBaseY, color);
          renderSpecialTexts(guiGraphics, scaledBaseX, scaledBaseY + 10, color);
          guiGraphics.pose().popPose();

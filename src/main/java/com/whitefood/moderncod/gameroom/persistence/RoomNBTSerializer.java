@@ -1,6 +1,6 @@
 package com.whitefood.moderncod.gameroom.persistence;
 
-import com.mojang.text2speech.Narrator;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameModeType;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.gameroom.base.JoinMethod;
@@ -157,13 +157,13 @@ public class RoomNBTSerializer {
             if (level != null) {
                room.setLevel(level);
             } else {
-               Narrator.LOGGER.warn("Failed to load dimension {} for room {}", dimLocationStr, roomId);
+               ModernCodMod.LOGGER.warn("Failed to load dimension {} for room {}", dimLocationStr, roomId);
             }
          }
 
          return room;
       } catch (Exception e) {
-         e.printStackTrace();
+         ModernCodMod.LOGGER.error("Failed to deserialize room {}", roomId, e);
          return null;
       }
    }

@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.event.custom;
 
 import com.tacz.guns.api.event.common.EntityKillByGunEvent;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.codxp.AerialKillCondition;
 import com.whitefood.moderncod.codxp.AirborneKillCondition;
 import com.whitefood.moderncod.codxp.HeadshotKillCondition;
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class KillXPServerHandler {
    private static final List<KillCondition> CONDITIONS = List.of(
       new AxeKillCondition(),

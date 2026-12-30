@@ -5,17 +5,21 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameConfigurationException;
 import com.whitefood.moderncod.gameroom.base.GameModeType;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
+import com.whitefood.moderncod.gameroom.goal.GameGoal;
 import com.whitefood.moderncod.gameroom.goal.SoloKillGoal;
 import com.whitefood.moderncod.gameroom.goal.TeamKillGoal;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import com.whitefood.moderncod.gameroom.manager.SelectionManager;
 import com.whitefood.moderncod.gameroom.manager.TeamManager;
 import java.util.Collection;
-import java.util.Set;
-import java.util.UUID;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -23,9 +27,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,9 +60,9 @@ public class FpsCommand {
 
                                                             GameModeType gameMode;
                                                             try {
-                                                               gameMode = GameModeType.valueOf(modeStr.toUpperCase());
+                                                               gameMode = GameModeType.valueOf(modeStr.toUpperCase(Locale.ROOT));
                                                             } catch (IllegalArgumentException e) {
-                                                               ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("无效的游戏模式: " + modeStr));
+                                                               ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.invalid_mode", modeStr));
                                                                return 0;
                                                             }
 
@@ -69,8 +72,8 @@ public class FpsCommand {
                                                             manager.addRoom(room);
                                                             ((CommandSourceStack)ctx.getSource())
                                                                .sendSuccess(
-                                                                  () -> Component.literal(
-                                                                     "在维度 " + level.dimension().location() + " 创建房间 " + roomId + "，模式：" + gameMode
+                                                                  () -> Component.translatable("commands.moderncod.room.created",
+                                                                     level.dimension().location().toString(), roomId, gameMode.getDisplayName()
                                                                   ),
                                                                   false
                                                                );
@@ -91,7 +94,7 @@ public class FpsCommand {
                                     ServerLevel level = player.serverLevel();
                                     GameRoom room = GameRoomManager.getForLevel(level).getRoom(id);
                                     if (room == null || !room.canJoinByCommand() && !((CommandSourceStack)ctx.getSource()).hasPermission(2)) {
-                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("无法加入该房间"));
+                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.room.join_failed"));
                                        return 0;
                                     } else {
                                        room.addPlayer(player);
@@ -103,7 +106,7 @@ public class FpsCommand {
                                     ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
                                     BlockPos pos = BlockPos.containing(player.position());
                                     SelectionManager.setPos1(player, pos);
-                                    ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("已设置 Pos1: " + pos), false);
+                                    ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("commands.moderncod.selection.set", "pos1", pos.toShortString()), false);
                                     ServerLevel level = player.serverLevel();
                                     level.sendParticles(
                                        ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 1, 1.0, 0.0, 0.0, 1.0
@@ -113,7 +116,7 @@ public class FpsCommand {
                                     ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
                                     BlockPos pos = BlockPos.containing(player.position());
                                     SelectionManager.setPos2(player, pos);
-                                    ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("已设置 Pos2: " + pos), false);
+                                    ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("commands.moderncod.selection.set", "pos2", pos.toShortString()), false);
                                     ServerLevel level = player.serverLevel();
                                     level.sendParticles(
                                        ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 1, 1.0, 0.0, 0.0, 1.0
@@ -131,17 +134,17 @@ public class FpsCommand {
                                        ServerLevel level = player.serverLevel();
                                        AABB area = SelectionManager.getSelectedArea(player);
                                        if (area == null) {
-                                          ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("请先设置 pos1 和 pos2"));
+                                          ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.selection.missing", "pos1", "pos2"));
                                           return 0;
                                        } else {
                                           GameRoom room = GameRoomManager.getForLevel(level).getRoom(id);
                                           if (room == null) {
-                                             ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                                             ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                                              return 0;
                                           } else {
                                              room.setArea(area);
                                              SelectionManager.clear(player);
-                                             ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("已为房间 " + id + " 设置区域: " + area), false);
+                                             ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("commands.moderncod.room.area_set", id, area.toString()), false);
                                              displayAreaParticles(room, player);
                                              return 1;
                                           }
@@ -154,20 +157,20 @@ public class FpsCommand {
                               ServerLevel level = ((CommandSourceStack)ctx.getSource()).getLevel();
                               GameRoom room = GameRoomManager.getForLevel(level).getRoom(roomId);
                               if (room == null) {
-                                 ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                                 ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                                  return 0;
                               }
 
                               try {
                                  room.startGame();
-                                 ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("游戏已启动！"), false);
+                                 ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("message.moderncod.room.started"), false);
                                  return 1;
                               } catch (GameConfigurationException e) {
                                  ((CommandSourceStack)ctx.getSource()).sendFailure(e.getErrorMessage());
                                  return 0;
                               } catch (Exception e) {
-                                 ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("启动游戏时发生未知错误: " + e.getMessage()));
-                                 e.printStackTrace();
+                                 ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.room.start_error"));
+                                 ModernCodMod.LOGGER.error("Failed to start room {}", roomId, e);
                                  return 0;
                               }
                            }))))
@@ -176,12 +179,12 @@ public class FpsCommand {
                            ServerLevel level = ((CommandSourceStack)ctx.getSource()).getLevel();
                            GameRoom room = GameRoomManager.getForLevel(level).getRoom(roomId);
                            if (room == null) {
-                              ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                              ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                               return 0;
                            }
 
                            room.stopGame();
-                           ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("游戏已结束！"), false);
+                           ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("commands.moderncod.room.stopped"), false);
                            if (room.getArea() != null) {
                               AABB area = room.getArea();
                               ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
@@ -231,43 +234,7 @@ public class FpsCommand {
                                                       String roomId = StringArgumentType.getString(ctx, "roomId");
                                                       String teamName = StringArgumentType.getString(ctx, "teamName");
                                                       ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
-                                                      BlockPos spawnPoint = player.blockPosition();
-                                                      ServerLevel playerLevel = player.serverLevel();
-                                                      GameRoom room = GameRoomManager.getForLevel(playerLevel).getRoom(roomId);
-                                                      if (room != null) {
-                                                         AABB area = room.getArea();
-                                                         if (area == null) {
-                                                            ((CommandSourceStack)ctx.getSource())
-                                                               .sendFailure(Component.literal("请先设置房间区域 (/fps select setArea " + roomId + ")"));
-                                                            return 0;
-                                                         } else if (!area.contains(spawnPoint.getX(), spawnPoint.getY(), spawnPoint.getZ())) {
-                                                            ((CommandSourceStack)ctx.getSource())
-                                                               .sendFailure(
-                                                                  Component.literal(
-                                                                     "你的当前位置 ("
-                                                                        + spawnPoint.getX()
-                                                                        + ","
-                                                                        + spawnPoint.getY()
-                                                                        + ","
-                                                                        + spawnPoint.getZ()
-                                                                        + ") 不在房间区域内"
-                                                                  )
-                                                               );
-                                                            return 0;
-                                                         } else if (!room.getTeamNames().contains(teamName)) {
-                                                            ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("队伍 " + teamName + " 不存在"));
-                                                            return 0;
-                                                         } else {
-                                                            room.setTeamSpawnPoint(teamName, spawnPoint);
-                                                            ((CommandSourceStack)ctx.getSource())
-                                                               .sendSuccess(() -> Component.literal("为 " + teamName + " 队设置重生点: " + spawnPoint), false);
-                                                            displaySpawnPointParticles(spawnPoint, player);
-                                                            return 1;
-                                                         }
-                                                      } else {
-                                                         ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
-                                                         return 0;
-                                                      }
+                                                      return setSpawn((CommandSourceStack)ctx.getSource(), player, roomId, teamName, player.blockPosition());
                                                    }
                                                 )
                                           ))
@@ -283,32 +250,7 @@ public class FpsCommand {
                                                       int z = IntegerArgumentType.getInteger(ctx, "z");
                                                       BlockPos spawnPoint = new BlockPos(x, y, z);
                                                       ServerPlayer player = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
-                                                      ServerLevel playerLevel = player.serverLevel();
-                                                      GameRoom room = GameRoomManager.getForLevel(playerLevel).getRoom(roomId);
-                                                      if (room != null) {
-                                                         AABB area = room.getArea();
-                                                         if (area == null) {
-                                                            ((CommandSourceStack)ctx.getSource())
-                                                               .sendFailure(Component.literal("请先设置房间区域 (/fps select setArea " + roomId + ")"));
-                                                            return 0;
-                                                         } else if (!area.contains(spawnPoint.getX(), spawnPoint.getY(), spawnPoint.getZ())) {
-                                                            ((CommandSourceStack)ctx.getSource())
-                                                               .sendFailure(Component.literal("重生点坐标 (" + x + "," + y + "," + z + ") 不在房间区域内"));
-                                                            return 0;
-                                                         } else if (!room.getTeamNames().contains(teamName)) {
-                                                            ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("队伍 " + teamName + " 不存在"));
-                                                            return 0;
-                                                         } else {
-                                                            room.setTeamSpawnPoint(teamName, spawnPoint);
-                                                            ((CommandSourceStack)ctx.getSource())
-                                                               .sendSuccess(() -> Component.literal("为 " + teamName + " 队设置重生点: " + spawnPoint), false);
-                                                            displaySpawnPointParticles(spawnPoint, player);
-                                                            return 1;
-                                                         }
-                                                      } else {
-                                                         ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
-                                                         return 0;
-                                                      }
+                                                      return setSpawn((CommandSourceStack)ctx.getSource(), player, roomId, teamName, spawnPoint);
                                                    }))
                                              )
                                        )
@@ -333,7 +275,7 @@ public class FpsCommand {
                                                 ServerLevel level = ((CommandSourceStack)ctx.getSource()).getLevel();
                                                 GameRoom room = GameRoomManager.getForLevel(level).getRoom(roomId);
                                                 if (room == null) {
-                                                   ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                                                   ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                                                    return 0;
                                                 }
 
@@ -341,9 +283,7 @@ public class FpsCommand {
                                                 teamManager.createTeamsByRoomType(roomId, room.getMode());
                                                 ((CommandSourceStack)ctx.getSource())
                                                    .sendSuccess(
-                                                      () -> Component.literal(
-                                                         "已为房间 " + roomId + " 创建 " + (room.getMode() == GameModeType.TEAM ? "2个" : "1个") + " 队伍"
-                                                      ),
+                                                      () -> Component.translatable("commands.moderncod.team.created", roomId, room.getTeamNames().size()),
                                                       false
                                                    );
                                                 if (room.getArea() != null) {
@@ -376,38 +316,22 @@ public class FpsCommand {
                               ServerLevel level = ((CommandSourceStack)ctx.getSource()).getLevel();
                               GameRoom room = GameRoomManager.getForLevel(level).getRoom(roomId);
                               if (room == null) {
-                                 ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                                 ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                                  return 0;
                               }
 
                               TeamManager teamManager = room.teamManager;
-                              MutableComponent message = Component.literal("房间 " + roomId + " 的队伍玩家列表:\n");
+                              MutableComponent message = Component.translatable("commands.moderncod.team.list", roomId);
 
                               for (String teamName : teamManager.getTeamNames()) {
-                                 Set<UUID> members = teamManager.getTeamMembers(teamName);
-                                 MutableComponent teamInfo = Component.literal("  - " + teamName + ": ");
-                                 if (members.isEmpty()) {
-                                    teamInfo.append(Component.literal("无玩家").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16733525))));
-                                 } else {
-                                    StringBuilder playerNames = new StringBuilder();
-
-                                    for (UUID uuid : members) {
-                                       ServerPlayer p = ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(uuid);
-                                       if (p != null) {
-                                          playerNames.append(p.getName().getString()).append(", ");
-                                       }
-                                    }
-
-                                    if (playerNames.length() > 0) {
-                                       playerNames.setLength(playerNames.length() - 2);
-                                    }
-
-                                    teamInfo.append(
-                                       Component.literal(playerNames.toString()).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(5635925)))
-                                    );
-                                 }
-
-                                 message.append(teamInfo).append("\n");
+                                 List<ServerPlayer> online = teamManager.getTeamMembers(teamName).stream()
+                                    .map(level.getServer().getPlayerList()::getPlayer)
+                                    .filter(Objects::nonNull)
+                                    .toList();
+                                 Component members = online.isEmpty()
+                                    ? Component.translatable("commands.moderncod.team.no_players").withStyle(ChatFormatting.RED)
+                                    : ComponentUtils.formatList(online, ServerPlayer::getName).copy().withStyle(ChatFormatting.GREEN);
+                                 message.append("\n").append(Component.translatable("commands.moderncod.team.entry", teamName, members));
                               }
 
                               ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> message, false);
@@ -431,18 +355,18 @@ public class FpsCommand {
                            ServerLevel level = ((CommandSourceStack)ctx.getSource()).getLevel();
                            GameRoom room = GameRoomManager.getForLevel(level).getRoom(roomId);
                            if (room == null) {
-                              ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                              ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                               return 0;
                            }
 
                            if (!room.getTeamNames().contains(teamName)) {
-                              ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("队伍不存在"));
+                              ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.team.not_found", teamName));
                               return 0;
                            }
 
                            ServerPlayer player = ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayerByName(playerName);
                            if (player == null) {
-                              ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("玩家不在线"));
+                              ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.player_offline", playerName));
                               return 0;
                            }
 
@@ -452,7 +376,7 @@ public class FpsCommand {
                               room.addPlayer(player);
                            }
 
-                           ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("已将玩家 " + playerName + " 添加到队伍 " + teamName), false);
+                           ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("commands.moderncod.team.player_added", playerName, teamName), false);
                            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0, player.getZ(), 1, 0.2, 0.2, 0.2, 1.0);
                            return 1;
                         })))))
@@ -474,31 +398,31 @@ public class FpsCommand {
                                     ServerLevel level = ((CommandSourceStack)ctx.getSource()).getLevel();
                                     GameRoom room = GameRoomManager.getForLevel(level).getRoom(roomId);
                                     if (room == null) {
-                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("房间不存在"));
+                                       ((CommandSourceStack)ctx.getSource()).sendFailure(roomNotFound());
                                        return 0;
                                     }
 
                                     try {
-                                       switch (goalType.toUpperCase()) {
-                                          case "SOLO_KILL":
-                                             room.setGoal(new SoloKillGoal());
-                                             ((CommandSourceStack)ctx.getSource())
-                                                .sendSuccess(() -> Component.literal("已为房间 " + roomId + " 设置目标: 个人竞赛(10杀胜利)"), false);
-                                             break;
-                                          case "TEAM_KILL":
-                                             room.setGoal(new TeamKillGoal());
-                                             ((CommandSourceStack)ctx.getSource())
-                                                .sendSuccess(() -> Component.literal("已为房间 " + roomId + " 设置目标: 团队竞赛(100杀胜利)"), false);
-                                             break;
-                                          default:
-                                             ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("未知的目标类型: " + goalType));
-                                             return 0;
+                                       GameGoal goal = switch (goalType.toUpperCase(Locale.ROOT)) {
+                                          case "SOLO_KILL" -> new SoloKillGoal();
+                                          case "TEAM_KILL" -> new TeamKillGoal();
+                                          default -> null;
+                                       };
+                                       CommandSourceStack source = (CommandSourceStack)ctx.getSource();
+                                       if (goal == null) {
+                                          source.sendFailure(Component.translatable("commands.moderncod.goal.unknown", goalType));
+                                          return 0;
                                        }
-
+                                       if (!goal.isCompatibleWith(room.getMode())) {
+                                          source.sendFailure(Component.translatable("commands.moderncod.goal.incompatible", room.getMode().getDisplayName()));
+                                          return 0;
+                                       }
+                                       room.setGoal(goal);
+                                       source.sendSuccess(() -> Component.translatable("commands.moderncod.goal.set", roomId, goal.getSummary()), false);
                                        return 1;
                                     } catch (Exception e) {
-                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("设置目标时出错: " + e.getMessage()));
-                                       e.printStackTrace();
+                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("commands.moderncod.goal.error"));
+                                       ModernCodMod.LOGGER.error("Failed to set goal {} for room {}", goalType, roomId, e);
                                        return 0;
                                     }
                                  })
@@ -510,35 +434,16 @@ public class FpsCommand {
                   .executes(
                      ctx -> {
                         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-                        MutableComponent message = Component.literal("当前房间列表:\n");
+                        MutableComponent message = Component.translatable("commands.moderncod.room.list");
 
                         for (ServerLevel level : server.getAllLevels()) {
                            for (GameRoom room : GameRoomManager.getForLevel(level).getAllRooms()) {
-                              AABB area = room.getArea();
-                              String goalDesc = room.getGoal() != null ? room.getGoal().getDescription().getString() : "未设置";
-                              if (goalDesc.length() > 30) {
-                                 goalDesc = goalDesc.substring(0, 30) + "...";
-                              }
-
-                              String status = room.isRunning() ? "运行中" : "未开始";
-                              message.append(
-                                 Component.literal(
-                                       "房间: "
-                                          + room.getId()
-                                          + "，世界: "
-                                          + level.dimension().location()
-                                          + "，模式: "
-                                          + room.getMode()
-                                          + "，状态: "
-                                          + status
-                                          + "，区域: "
-                                          + (area != null ? "已设置" : "未设置")
-                                          + "，目标: "
-                                          + goalDesc
-                                          + "\n"
-                                    )
-                                    .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(16776960)))
-                              );
+                              Component unset = Component.translatable("commands.moderncod.room.unset");
+                              Component area = room.getArea() == null ? unset : Component.translatable("commands.moderncod.room.set");
+                              Component goal = room.getGoal() == null ? unset : room.getGoal().getSummary();
+                              message.append("\n").append(Component.translatable("commands.moderncod.room.entry",
+                                 room.getId(), level.dimension().location().toString(), room.getMode().getDisplayName(),
+                                 GameRoom.statusText(room.isRunning()), area, goal).withColor(0xFFFF00));
                            }
                         }
 
@@ -548,6 +453,29 @@ public class FpsCommand {
                   )
             )
       );
+   }
+
+   private static Component roomNotFound() {
+      return Component.translatable("commands.moderncod.room.not_found");
+   }
+
+   private static int setSpawn(CommandSourceStack source, ServerPlayer player, String roomId, String teamName, BlockPos pos) {
+      GameRoom room = GameRoomManager.getForLevel(player.serverLevel()).getRoom(roomId);
+      if (room == null) {
+         source.sendFailure(roomNotFound());
+      } else if (room.getArea() == null) {
+         source.sendFailure(GameRoom.areaRequiredMessage(roomId));
+      } else if (!room.getArea().contains(pos.getX(), pos.getY(), pos.getZ())) {
+         source.sendFailure(Component.translatable("commands.moderncod.spawn.outside", pos.toShortString()));
+      } else if (!room.getTeamNames().contains(teamName)) {
+         source.sendFailure(Component.translatable("commands.moderncod.team.not_found", teamName));
+      } else {
+         room.setTeamSpawnPoint(teamName, pos);
+         source.sendSuccess(() -> Component.translatable("commands.moderncod.spawn.set", teamName, pos.toShortString()), false);
+         displaySpawnPointParticles(pos, player);
+         return 1;
+      }
+      return 0;
    }
 
    private static void displayAreaParticles(GameRoom room, ServerPlayer player) {

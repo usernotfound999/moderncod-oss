@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.event.custom;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.networking.packet.S2CKillStreakPacket;
 import java.util.Map;
@@ -12,7 +13,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class KillStreakTrackerHandler {
    private static final Map<UUID, KillStreakTrackerHandler.PlayerKillData> playerKillData = new ConcurrentHashMap<>();
 

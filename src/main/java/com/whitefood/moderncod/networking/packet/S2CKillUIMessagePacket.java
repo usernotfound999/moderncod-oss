@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.ClientKillUIMessageHandler;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CKillUIMessagePacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CKillUIMessagePacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "kill_ui_message")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "kill_ui_message")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CKillUIMessagePacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CKillUIMessagePacket::new

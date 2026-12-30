@@ -37,6 +37,6 @@ public class MultiFiveKillCondition implements KillCondition {
 
    @Override
    public Optional<Component> getSpecialText() {
-      return Optional.of(Component.translatable("message.moderncod.multi_five_kill", new Object[]{this.streak}).withStyle(ChatFormatting.GOLD));
+      return Optional.of(Component.translatable("message.moderncod.multi_five_kill", this.streak).withStyle(ChatFormatting.GOLD));
    }
 }

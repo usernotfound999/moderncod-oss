@@ -1,7 +1,7 @@
 package com.whitefood.moderncod.gameroom.persistence;
 
 import com.google.common.collect.Maps;
-import com.mojang.logging.LogUtils;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.base.GameRoom;
 import com.whitefood.moderncod.gameroom.manager.GameRoomManager;
 import java.io.File;
@@ -21,11 +21,10 @@ import net.neoforged.neoforge.event.level.LevelEvent.Save;
 import net.neoforged.neoforge.event.level.LevelEvent.Unload;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import org.slf4j.Logger;
+import static com.whitefood.moderncod.ModernCodMod.LOGGER;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class GameRoomSaveHandler {
-   private static final Logger LOGGER = LogUtils.getLogger();
    private static final LevelResource DATA_FOLDER = new LevelResource("gameroom");
    private static final Lock saveLock = new ReentrantLock();
    private static final Map<ServerLevel, RoomDataManager> dataManagers = Maps.newConcurrentMap();
@@ -60,7 +59,7 @@ public class GameRoomSaveHandler {
    private static void loadAllRooms(ServerLevel level) {
       File dataFolder = getLevelDataFolder(level);
       if (!dataFolder.exists() && !dataFolder.mkdirs()) {
-         LOGGER.error("无法创建数据目录: {}", level.dimension().location());
+         LOGGER.error("Failed to create room data folder {}", dataFolder);
       } else {
          File[] roomFiles = dataFolder.listFiles((dir, name) -> name.endsWith(".dat"));
          if (roomFiles != null) {
@@ -73,10 +72,10 @@ public class GameRoomSaveHandler {
                   GameRoom room = RoomNBTSerializer.deserialize(roomId, nbt, level.getServer());
                   if (room != null) {
                      manager.addRoom(room);
-                     LOGGER.debug("已加载房间 {} 维度 {}", roomId, file.getAbsolutePath());
+                     LOGGER.debug("Loaded room {} from {}", roomId, file.getAbsolutePath());
                   }
                } catch (IOException e) {
-                  LOGGER.error("加载房间数据失败:{}", file, e);
+                  LOGGER.error("Failed to load room data from {}", file, e);
                }
             }
          }
@@ -89,7 +88,7 @@ public class GameRoomSaveHandler {
       try {
          File dataFolder = getLevelDataFolder(level);
          if (!dataFolder.exists() && !dataFolder.mkdirs()) {
-            LOGGER.error("Failed to create data folder for {}", level.dimension().location());
+            LOGGER.error("Failed to create room data folder {}", dataFolder);
             return;
          }
 
@@ -102,7 +101,7 @@ public class GameRoomSaveHandler {
                NbtIo.writeCompressed(nbt, file.toPath());
                LOGGER.debug("Saved room {} to {}", room.getId(), file.getAbsolutePath());
             } catch (IOException e) {
-               LOGGER.error("Failed to save room {}: {}", room.getId(), e.getMessage());
+               LOGGER.error("Failed to save room {}", room.getId(), e);
             }
          }
       } finally {

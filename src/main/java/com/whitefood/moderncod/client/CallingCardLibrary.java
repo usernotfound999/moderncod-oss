@@ -2,6 +2,7 @@ package com.whitefood.moderncod.client;
 
 import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.callingcard.CallingCard;
+import com.whitefood.moderncod.callingcard.CallingCardError;
 import com.whitefood.moderncod.config.ModernCodConfig;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,9 +28,9 @@ public final class CallingCardLibrary {
       private final String fileName;
       private final Path path;
       private final byte[] data;
-      private final String error;
+      private final CallingCardError error;
 
-      private Entry(String fileName, Path path, byte[] data, String error) {
+      private Entry(String fileName, Path path, byte[] data, CallingCardError error) {
          this.fileName = fileName;
          this.path = path;
          this.data = data;
@@ -49,8 +50,8 @@ public final class CallingCardLibrary {
          return this.data;
       }
 
-      /** {@code null} when the file is a usable image, otherwise a human readable reason. */
-      public String error() {
+      /** {@code null} when the file is a usable image. */
+      public CallingCardError error() {
          return this.error;
       }
 
@@ -107,26 +108,20 @@ public final class CallingCardLibrary {
 
    private static Entry readEntry(Path path) {
       String fileName = path.getFileName().toString();
-      long size;
-      try {
-         size = Files.size(path);
-      } catch (IOException e) {
-         return new Entry(fileName, path, null, "无法读取文件");
-      }
       int maxBytes = ModernCodConfig.maxUploadBytes();
-      if (size <= 0L) {
-         return new Entry(fileName, path, null, "无法读取文件");
-      }
-      if (size > maxBytes) {
-         return new Entry(fileName, path, null, "文件过大（最大 " + (maxBytes / 1024) + " KB）");
-      }
-      byte[] data;
       try {
-         data = Files.readAllBytes(path);
+         long size = Files.size(path);
+         if (size <= 0L) {
+            return new Entry(fileName, path, null, CallingCardError.EMPTY);
+         }
+         if (size > maxBytes) {
+            return new Entry(fileName, path, null, CallingCardError.TOO_LARGE);
+         }
+         byte[] data = Files.readAllBytes(path);
+         CallingCardError error = CallingCard.validate(data, maxBytes);
+         return new Entry(fileName, path, error == null ? data : null, error);
       } catch (IOException e) {
-         return new Entry(fileName, path, null, "无法读取文件");
+         return new Entry(fileName, path, null, CallingCardError.READ_FAILED);
       }
-      String error = CallingCard.validate(data, maxBytes);
-      return new Entry(fileName, path, error == null ? data : null, error);
    }
 }

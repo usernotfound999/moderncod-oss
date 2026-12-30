@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.gameroom.net.C2SJoinRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SLeaveRoomPacket;
 import com.whitefood.moderncod.gameroom.net.C2SRequestRoomListPacket;
@@ -32,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Registers all custom payloads on the mod event bus and provides convenience send helpers.
  */
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class ModMessages {
    public ModMessages() {
    }

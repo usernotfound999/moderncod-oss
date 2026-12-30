@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.client;
 
 import com.mojang.blaze3d.platform.Window;
+import com.whitefood.moderncod.ModernCodMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -14,14 +15,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import org.joml.Matrix4f;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class ClientArmorHitHandler {
    private static long showUntil = 0L;
    private static long showUntilBroken = 0L;
    private static final int DISPLAY_TIME = 500;
    private static final int DISPLAY_TIME_BROKEN = 700;
-   public static final ResourceLocation ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/shield.png");
-   public static final ResourceLocation BROKEN_ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/shield_broken.png");
+   public static final ResourceLocation ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/shield.png");
+   public static final ResourceLocation BROKEN_ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/shield_broken.png");
    private static float currentRotationAngle = 0.0F;
 
    public ClientArmorHitHandler() {

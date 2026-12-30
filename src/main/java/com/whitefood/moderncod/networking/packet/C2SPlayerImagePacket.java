@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.event.custom.C2SPlayerImagePacketHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -9,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class C2SPlayerImagePacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<C2SPlayerImagePacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "c2s_player_image")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "c2s_player_image")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, C2SPlayerImagePacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), C2SPlayerImagePacket::new

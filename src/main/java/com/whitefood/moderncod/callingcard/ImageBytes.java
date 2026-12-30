@@ -155,21 +155,21 @@ public final class ImageBytes {
     *
     * @param data     raw file bytes
     * @param maxBytes maximum accepted size in bytes
-    * @return {@code null} when acceptable, otherwise a human readable Chinese reason
+    * @return {@code null} when acceptable, otherwise the validation failure
     */
-   public static String validate(byte[] data, int maxBytes) {
+   public static CallingCardError validate(byte[] data, int maxBytes) {
       if (data == null || data.length == 0) {
-         return "图片为空";
+         return CallingCardError.EMPTY;
       }
       if (data.length > maxBytes) {
-         return "文件过大（最大 " + (maxBytes / 1024) + " KB）";
+         return CallingCardError.TOO_LARGE;
       }
       int[] size = imageSize(data);
       if (size == null) {
-         return "不是有效的 PNG/WebP 图片";
+         return CallingCardError.INVALID_FORMAT;
       }
       if (size[0] > MAX_DIMENSION || size[1] > MAX_DIMENSION) {
-         return "图片尺寸过大（最大 " + MAX_DIMENSION + "×" + MAX_DIMENSION + "）";
+         return CallingCardError.DIMENSIONS_EXCEEDED;
       }
       return null;
    }

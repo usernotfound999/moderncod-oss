@@ -2,7 +2,9 @@ package com.whitefood.moderncod.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.item.BaseItemShield;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,7 +19,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class ShieldHUDOverlay {
    public ShieldHUDOverlay() {
    }
@@ -34,8 +36,8 @@ public class ShieldHUDOverlay {
             CompoundTag tag = player.getPersistentData();
             boolean isUsing = tag.getBoolean(nbtKey);
             if (isUsing) {
-               long startTime = tag.getLong("ShieldStartTime");
-               int duration = 44;
+               long startTime = tag.getLong(BaseItemShield.TAG_START_TIME);
+               int duration = BaseItemShield.USE_DURATION_TICKS;
                long elapsed = mc.level.getGameTime() - startTime;
                float progress = Mth.clamp((float)elapsed / duration, 0.0F, 1.0F);
                float timeLeft = Mth.clamp((float)(duration - elapsed) / 20.0F, 0.0F, duration / 20.0F);
@@ -64,8 +66,8 @@ public class ShieldHUDOverlay {
       guiGraphics.fill(x, y, x + (int)(barWidth * progress), y + barHeight, -16733441);
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
-      String text = String.format("%.1f秒", timeLeft);
-      Component cancelTip = Component.translatable("hud.moderncod.shield.cancel_tip");
+      Component text = Component.translatable("hud.moderncod.shield.seconds", String.format(Locale.ROOT, "%.1f", timeLeft));
+      Component cancelTip = Component.translatable("hud.moderncod.shield.cancel_tip", mc.options.keyUse.getTranslatedKeyMessage());
       guiGraphics.drawString(font, text, x - font.width(text) - 6, y + 1, 16777215, true);
       guiGraphics.drawString(font, cancelTip, x + (barWidth - font.width(cancelTip)) / 2, y - 10, 16777215, true);
       RenderSystem.disableBlend();
@@ -73,7 +75,7 @@ public class ShieldHUDOverlay {
 
    private static void renderUseTip(GuiGraphics guiGraphics, int screenWidth, int screenHeight) {
       Font font = Minecraft.getInstance().font;
-      Component tip = Component.translatable("hud.moderncod.shield.use_tip");
+      Component tip = Component.translatable("hud.moderncod.shield.use_tip", Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage());
       int x = (screenWidth - font.width(tip)) / 2;
       int y = screenHeight / 2 + 40;
       PoseStack poseStack = guiGraphics.pose();

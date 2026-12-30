@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.CallingCardTextures;
 import com.whitefood.moderncod.client.ClientImageDataManager;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -12,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public class S2CCallingCardDataPacket implements CustomPacketPayload {
    private static final int MAX_UPLOAD_PACKET_BYTES = 10 * 1024 * 1024;
    public static final CustomPacketPayload.Type<S2CCallingCardDataPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "calling_card_data")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "calling_card_data")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CCallingCardDataPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CCallingCardDataPacket::new

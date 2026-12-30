@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.gameroom.net;
 
+import com.whitefood.moderncod.ModernCodMod;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -13,8 +14,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CRoomDataPacket implements CustomPacketPayload {
+   // Shared wire keys. Team/score suffixes are indices, player stat suffixes are UUIDs.
+   public static final String ROOM_ID = "roomId";
+   public static final String REMAINING_TIME = "remainingTimeMillis";
+   public static final String PLAYER_TEAM = "playerTeam";
+   public static final String TEAM_COUNT = "teamCount";
+   public static final String REQUIRED_KILLS = "requiredKills";
+   public static final String TEAM_PREFIX = "team";
+   public static final String SCORE_PREFIX = "score";
+   public static final String KILLS_PREFIX = "playerKills_";
+   public static final String DEATHS_PREFIX = "playerDeaths_";
+
    public static final CustomPacketPayload.Type<S2CRoomDataPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "room_data")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "room_data")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CRoomDataPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CRoomDataPacket::new

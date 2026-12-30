@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.event;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.networking.DamageIndicatorMessage;
 import com.whitefood.moderncod.networking.ModMessages;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,7 +12,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class HurtHandler {
    public HurtHandler() {
    }

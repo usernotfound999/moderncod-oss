@@ -1,74 +1,42 @@
 {
-	"breathing": {
+  "breathing": {
+    "subtitle": "subtitles.moderncod.breathing",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:breathing",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:breathing", "stream": false }]
   },
-	"shield_using": {
+  "shield_using": {
+    "subtitle": "subtitles.moderncod.shield_using",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:shield_using",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:shield_using", "stream": false }]
   },
   "shield_broken": {
+    "subtitle": "subtitles.moderncod.shield_broken",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:shield_broken",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:shield_broken", "stream": false }]
   },
   "shield_hited": {
+    "subtitle": "subtitles.moderncod.shield_hit",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:shield_hit",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:shield_hit", "stream": false }]
   },
   "flesh_hit": {
+    "subtitle": "subtitles.moderncod.flesh_hit",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:flesh_hit",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:flesh_hit", "stream": false }]
   },
   "kill": {
+    "subtitle": "subtitles.moderncod.kill",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:kill",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:kill", "stream": false }]
   },
   "head_hit": {
+    "subtitle": "subtitles.moderncod.head_hit",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:head_hit",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:head_hit", "stream": false }]
   },
   "head_kill": {
+    "subtitle": "subtitles.moderncod.head_kill",
     "category": "player",
-    "sounds": [
-      {
-        "name": "moderncod:head_kill",
-        "stream": false
-      }
-    ]
+    "sounds": [{ "name": "moderncod:head_kill", "stream": false }]
   }
 }

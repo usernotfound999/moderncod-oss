@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.client.ClientPacketHandler;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -11,7 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2CPlayerSoundsPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2CPlayerSoundsPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "player_sounds")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "player_sounds")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2CPlayerSoundsPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> msg.toBytes(buf), S2CPlayerSoundsPacket::new

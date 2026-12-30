@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.screen;
 
+import com.whitefood.moderncod.ModernCodMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -12,9 +13,9 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class OverlayCodHealthUI {
-   private static final ResourceLocation HEALTH_TEXTURE = ResourceLocation.fromNamespaceAndPath("moderncod", "textures/gui/modern_ui.png");
+   private static final ResourceLocation HEALTH_TEXTURE = ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "textures/gui/modern_ui.png");
    private static float lastHealth = 20.0F;
    private static long lastDamageTime = 0L;
    private static float damageAmount = 0.0F;
@@ -78,7 +79,7 @@ public class OverlayCodHealthUI {
    private static void renderPlayerName(GuiGraphics gui, AbstractClientPlayer player, int x, int y) {
       gui.pose().pushPose();
       gui.pose().scale(0.8F, 0.8F, 1.0F);
-      gui.drawString(Minecraft.getInstance().font, player.getName().getString(), (int)(x / 0.8F), (int)(y / 0.8F), 16776960, false);
+      gui.drawString(Minecraft.getInstance().font, player.getName(), (int)(x / 0.8F), (int)(y / 0.8F), 16776960, false);
       gui.pose().popPose();
    }
 }

@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.networking.packet;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.screen.ImageSelectionScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -10,7 +11,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class S2COpenImageUIScreenPacket implements CustomPacketPayload {
    public static final CustomPacketPayload.Type<S2COpenImageUIScreenPacket> TYPE = new CustomPacketPayload.Type<>(
-      ResourceLocation.fromNamespaceAndPath("moderncod", "open_image_ui")
+      ResourceLocation.fromNamespaceAndPath(ModernCodMod.MODID, "open_image_ui")
    );
    public static final StreamCodec<RegistryFriendlyByteBuf, S2COpenImageUIScreenPacket> STREAM_CODEC = StreamCodec.of(
       (buf, msg) -> {}, buf -> new S2COpenImageUIScreenPacket()

@@ -1,5 +1,6 @@
 package com.whitefood.moderncod.animation;
 
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.networking.C2SSlide;
 import com.whitefood.moderncod.networking.ModMessages;
 import com.whitefood.moderncod.util.KeyBinding;
@@ -19,7 +20,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class Slide {
    public static Set<String> slidingPlayers = new HashSet<>();
    public static boolean sliding = false;

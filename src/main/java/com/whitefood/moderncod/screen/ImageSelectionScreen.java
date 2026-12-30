@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.screen;
 
 import com.whitefood.moderncod.callingcard.CallingCard;
+import com.whitefood.moderncod.callingcard.CallingCardError;
 import com.whitefood.moderncod.client.CallingCardLibrary;
 import com.whitefood.moderncod.client.CallingCardTextures;
 import com.whitefood.moderncod.config.ModernCodConfig;
@@ -58,7 +59,7 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
 
    private final List<CardEntry> entries = new ArrayList<>();
    private int selectedIndex = -1;
-   private String warning = null;
+   private CallingCardError warning;
    private VerticalScrollBar scrollBar;
    private int columns;
    private int gridX;
@@ -66,7 +67,7 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
    private int viewportHeight;
 
    protected ImageSelectionScreen() {
-      super(Component.literal("选择你的名片"));
+      super(Component.translatable("gui.moderncod.card.title"));
    }
 
    @Override
@@ -98,21 +99,21 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
       int buttonHeight = 20;
       int buttonY = this.height / 2 + 20;
       this.addRenderableWidget(
-         Button.builder(Component.literal("确定选中"), button -> this.confirmSelection())
+         Button.builder(Component.translatable("gui.moderncod.card.confirm"), button -> this.confirmSelection())
             .bounds(this.rightPanelX, buttonY, buttonWidth, buttonHeight)
             .build()
       );
       buttonY += buttonHeight + 10;
       if (ModernCodConfig.customCardsEnabled()) {
          this.addRenderableWidget(
-            Button.builder(Component.literal("刷新自定义"), button -> this.refreshCustom())
+            Button.builder(Component.translatable("gui.moderncod.card.refresh"), button -> this.refreshCustom())
                .bounds(this.rightPanelX, buttonY, buttonWidth, buttonHeight)
                .build()
          );
          buttonY += buttonHeight + 10;
       }
       this.addRenderableWidget(
-         Button.builder(Component.literal("关闭菜单"), button -> this.onClose())
+         Button.builder(Component.translatable("gui.moderncod.close"), button -> this.onClose())
             .bounds(this.rightPanelX, buttonY, buttonWidth, buttonHeight)
             .build()
       );
@@ -127,7 +128,7 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
          return;
       }
       for (CallingCardLibrary.Entry file : CallingCardLibrary.entries()) {
-         String error = file.error();
+         CallingCardError error = file.error();
          ResourceLocation texture = null;
          int textureWidth = CELL_WIDTH;
          int textureHeight = CELL_HEIGHT;
@@ -142,7 +143,7 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
                   textureHeight = size[1];
                }
             } else {
-               error = "无法解析图片";
+               error = CallingCardError.DECODE_FAILED;
             }
          }
          this.entries.add(new CardEntry(null, file, texture, textureWidth, textureHeight, error));
@@ -183,7 +184,7 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
          ModMessages.sendToServer(new C2SPlayerImagePacket(playerName, entry.builtinPath));
       } else {
          byte[] data = entry.file.data();
-         String error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
+         CallingCardError error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
          if (error != null) {
             this.warning = error;
             return;
@@ -246,7 +247,14 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
       }
 
       if (this.warning != null) {
-         guiGraphics.drawString(this.font, "⚠ " + this.warning, this.gridX, GRID_TOP - 14, WARNING_COLOR, true);
+         Component text = Component.translatable("gui.moderncod.card.warning", CallingCard.errorMessage(this.warning));
+         int width = this.rightPanelX + CELL_WIDTH - this.gridX;
+         var lines = this.font.split(text, width);
+         int y = GRID_TOP - 5 - lines.size() * this.font.lineHeight;
+         for (var line : lines) {
+            guiGraphics.drawString(this.font, line, this.gridX, y, WARNING_COLOR, true);
+            y += this.font.lineHeight;
+         }
       }
 
       if (this.selectedIndex >= 0 && this.selectedIndex < this.entries.size()) {
@@ -264,7 +272,8 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
       } else {
          // Never draw the missing texture: paint an explicit placeholder instead.
          guiGraphics.fill(x, y, x + CELL_WIDTH, y + CELL_HEIGHT, PLACEHOLDER_COLOR);
-         guiGraphics.drawCenteredString(this.font, "不可用", x + CELL_WIDTH / 2, y + CELL_HEIGHT / 2 - 4, WARNING_COLOR);
+         guiGraphics.drawCenteredString(this.font, Component.translatable("gui.moderncod.card.unavailable"),
+            x + CELL_WIDTH / 2, y + CELL_HEIGHT / 2 - 4, WARNING_COLOR);
       }
    }
 
@@ -281,10 +290,10 @@ public class ImageSelectionScreen extends ModernCodMenuScreen {
       private final ResourceLocation texture;
       private final int textureWidth;
       private final int textureHeight;
-      private final String error;
+      private final CallingCardError error;
 
       private CardEntry(String builtinPath, CallingCardLibrary.Entry file,
-                        ResourceLocation texture, int textureWidth, int textureHeight, String error) {
+                        ResourceLocation texture, int textureWidth, int textureHeight, CallingCardError error) {
          this.builtinPath = builtinPath;
          this.file = file;
          this.texture = texture;

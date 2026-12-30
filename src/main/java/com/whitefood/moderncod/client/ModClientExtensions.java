@@ -1,6 +1,7 @@
 package com.whitefood.moderncod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.item.BaseItemShield;
 import com.whitefood.moderncod.item.ModItems;
 import com.whitefood.moderncod.item.render.RendererShield;
@@ -15,7 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class ModClientExtensions {
    public ModClientExtensions() {
    }

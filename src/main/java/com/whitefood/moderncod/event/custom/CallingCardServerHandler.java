@@ -2,6 +2,7 @@ package com.whitefood.moderncod.event.custom;
 
 import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.callingcard.CallingCard;
+import com.whitefood.moderncod.callingcard.CallingCardError;
 import com.whitefood.moderncod.callingcard.CallingCardStorage;
 import com.whitefood.moderncod.config.ModernCodConfig;
 import com.whitefood.moderncod.networking.ModMessages;
@@ -35,10 +36,10 @@ public final class CallingCardServerHandler {
    /** A player uploaded a custom image from the config folder. */
    public static void upload(ServerPlayer sender, String fileName, byte[] data) {
       if (!ModernCodConfig.customCardsEnabled()) {
-         warn(sender, "服务器已禁用自定义名片");
+         warn(sender, CallingCardError.DISABLED);
          return;
       }
-      String error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
+      CallingCardError error = CallingCard.validate(data, ModernCodConfig.maxUploadBytes());
       if (error != null) {
          ModernCodMod.LOGGER.warn("[moderncod] Rejected calling card upload from {} ({}): {}",
             sender.getGameProfile().getName(), fileName, error);
@@ -49,7 +50,7 @@ public final class CallingCardServerHandler {
       if (!CallingCardStorage.store(hash, data)) {
          ModernCodMod.LOGGER.warn("[moderncod] Could not save calling card upload from {}: {}",
             sender.getGameProfile().getName(), fileName);
-         warn(sender, "服务器无法保存名片，未更换当前名片");
+         warn(sender, CallingCardError.SAVE_FAILED);
          return;
       }
       PlayerImageManager.setPlayerImageHash(sender, hash);
@@ -142,7 +143,8 @@ public final class CallingCardServerHandler {
       return hashes;
    }
 
-   private static void warn(ServerPlayer player, String message) {
-      player.sendSystemMessage(Component.literal("[名片] " + message).withStyle(ChatFormatting.RED));
+   private static void warn(ServerPlayer player, CallingCardError error) {
+      player.sendSystemMessage(Component.translatable("message.moderncod.card.warning", CallingCard.errorMessage(error))
+         .withStyle(ChatFormatting.RED));
    }
 }

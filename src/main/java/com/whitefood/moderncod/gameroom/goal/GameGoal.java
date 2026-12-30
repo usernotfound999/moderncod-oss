@@ -7,6 +7,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 public interface GameGoal {
+   /** One-line objective for command feedback, without the live leaderboard. */
+   default Component getSummary() {
+      return getDescription();
+   }
+
    Component getDescription();
 
    boolean isCompleted(GameRoom var1);

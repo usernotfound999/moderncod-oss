@@ -3,7 +3,9 @@ package com.whitefood.moderncod.event;
 import com.tacz.guns.api.event.common.EntityKillByGunEvent;
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent.Pre;
 import com.tacz.guns.api.item.IGun;
+import com.whitefood.moderncod.ModernCodMod;
 import com.whitefood.moderncod.command.OpenImageUICommands;
+import com.whitefood.moderncod.event.custom.BreathRegenHandler;
 import com.whitefood.moderncod.event.custom.CallingCardServerHandler;
 import com.whitefood.moderncod.event.custom.KillStreakTrackerHandler;
 import com.whitefood.moderncod.event.custom.PlayerImageManager;
@@ -27,10 +29,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.server.command.ConfigCommand;
 
-@EventBusSubscriber(modid = "moderncod")
+@EventBusSubscriber(modid = ModernCodMod.MODID)
 public class ModEvents {
-   private static final String TAG_LAST_HURT = "breathregen_lastHurt";
-   private static final String TAG_REGEN_TICKS = "breathregen_regenTicks";
    private static final String TAG_REGEN_SOUND_PLAYING = "breathregen_soundPlaying";
 
    public ModEvents() {
@@ -142,9 +142,9 @@ public class ModEvents {
    public static void onPlayerJoinWorld(EntityJoinLevelEvent event) {
       if (event.getEntity() instanceof Player player) {
          CompoundTag data = player.getPersistentData();
-         data.putLong("breathregen_lastHurt", 0L);
-         data.remove("breathregen_regenTicks");
-         data.putBoolean("breathregen_soundPlaying", false);
+         data.putLong(BreathRegenHandler.TAG_LAST_HURT, 0L);
+         data.remove(BreathRegenHandler.TAG_REGEN_TICKS);
+         data.putBoolean(TAG_REGEN_SOUND_PLAYING, false);
          if (event.getEntity() instanceof Player) {
             KillStreakTrackerHandler.resetKillStreak(event.getEntity());
          }

@@ -101,7 +101,7 @@ public class WheelMenu {
       private static final int RADIUS = 80;
 
       protected WheelMenuScreen() {
-         super(Component.literal("Wheel Menu"));
+         super(Component.translatable("key.moderncod.wheel_menu"));
       }
 
       protected void init() {

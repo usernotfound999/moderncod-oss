@@ -4,11 +4,13 @@ import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.client.resource.GunDisplayInstance;
 import com.tacz.guns.client.resource.index.ClientGunIndex;
+import com.whitefood.moderncod.ModernCodMod;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -17,9 +19,12 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent.Post;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "moderncod", value = Dist.CLIENT)
+@EventBusSubscriber(modid = ModernCodMod.MODID, value = Dist.CLIENT)
 public class HUDRenderer {
    private static final Minecraft mc = Minecraft.getInstance();
+   private static final int FOURTH_SLOT = 3;
+   private static final int GUN_WIDTH = 39;
+   private static final int GUN_SPACING = 65;
    private static int lastSelectedSlot = -1;
    private static float animationOffset = 0.0F;
 
@@ -39,7 +44,7 @@ public class HUDRenderer {
 
    private static void renderFourthSlotItem(GuiGraphics graphics, int screenWidth, int screenHeight) {
       LocalPlayer player = mc.player;
-      ItemStack slot4 = (ItemStack)player.getInventory().items.get(3);
+      ItemStack slot4 = player.getInventory().items.get(FOURTH_SLOT);
       if (!slot4.isEmpty()) {
          int x = 120;
          int y = screenHeight - 40;
@@ -50,11 +55,15 @@ public class HUDRenderer {
          int bgSize = slotSize + bgPadding * 2;
          graphics.fill(bgX, bgY, bgX + bgSize, bgY + bgSize, 100663296);
          graphics.renderItem(slot4, x, y);
-         renderKeyLabelBelowItem(graphics, "4", x, y, 16);
+         renderKeyLabelBelowItem(graphics, hotbarKey(FOURTH_SLOT), x, y, slotSize);
       }
    }
 
-   private static void renderKeyLabelBelowItem(GuiGraphics graphics, String text, int x, int y, int itemSize) {
+   private static Component hotbarKey(int slot) {
+      return mc.options.keyHotbarSlots[slot].getTranslatedKeyMessage();
+   }
+
+   private static void renderKeyLabelBelowItem(GuiGraphics graphics, Component text, int x, int y, int itemSize) {
       Font font = Minecraft.getInstance().font;
       int width = font.width(text);
       int fontHeight = 9;
@@ -84,14 +93,14 @@ public class HUDRenderer {
                   GunDisplayInstance display = opt.get().getDefaultDisplay();
                   if (display != null && display.getHUDTexture() != null) {
                      ResourceLocation tex = display.getHUDTexture();
-                     int gunX = baseX + found * 65;
+                     int gunX = baseX + found * GUN_SPACING;
                      int bgX = gunX - 1;
                      int bgY = y - 1;
-                     int bgW = 41;
+                     int bgW = GUN_WIDTH + 2;
                      int bgH = 15;
                      graphics.fill(bgX, bgY, bgX + bgW, bgY + bgH, 100663296);
-                     graphics.blit(tex, gunX, y, 0.0F, 0.0F, 39, 13, 39, 13);
-                     renderKeyLabel(graphics, String.valueOf(i + 1), gunX, y);
+                     graphics.blit(tex, gunX, y, 0.0F, 0.0F, GUN_WIDTH, 13, GUN_WIDTH, 13);
+                     renderKeyLabel(graphics, hotbarKey(i), gunX, y);
                      if (++found >= 2) {
                         break;
                      }
@@ -109,13 +118,18 @@ public class HUDRenderer {
       }
    }
 
-   private static void renderKeyLabel(GuiGraphics graphics, String text, int gunX, int gunY) {
+   private static void renderKeyLabel(GuiGraphics graphics, Component text, int gunX, int gunY) {
       Font font = Minecraft.getInstance().font;
       int width = font.width(text);
       int fontHeight = 9;
       int padding = 3;
       int textX = gunX - width - 5 - padding;
       int textY = gunY + (13 - fontHeight) / 2;
+      // Long bindings (e.g. mouse buttons) do not fit between the two weapon icons.
+      if (width + 2 * padding + 5 >= GUN_SPACING - GUN_WIDTH) {
+         textX = gunX + (GUN_WIDTH - width) / 2;
+         textY = gunY + 19;
+      }
       graphics.fill(textX - padding, textY - padding, textX + width + padding, textY + fontHeight + padding, 134217728);
       graphics.drawString(font, text, textX, textY, 16777215, false);
    }
@@ -158,7 +172,7 @@ public class HUDRenderer {
             int bgSize = slotSize + bgPadding * 2;
             graphics.fill(bgX, bgY, bgX + bgSize, bgY + bgSize, 100663296);
             graphics.renderItem(stack, x, y);
-            renderKeyLabelBelowItem(graphics, String.valueOf(slotIndex + 1), x, y, slotSize);
+            renderKeyLabelBelowItem(graphics, hotbarKey(slotIndex), x, y, slotSize);
             if (slotIndex == selected) {
                graphics.fill(x - 2, y - 2, x + slotSize + 2, y + slotSize + 2, 117440511);
             }
