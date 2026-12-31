@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.client.resource.index.ClientGunIndex;
 import com.tacz.guns.client.sound.SoundPlayManager;
-import com.tacz.guns.sound.SoundManager;
 import com.whitefood.moderncod.killcam.Playback;
 import com.whitefood.moderncod.killcam.Replay;
 import com.whitefood.moderncod.killcam.Replay.Frame;
@@ -173,11 +173,13 @@ public final class DeathViewRenderer {
     }
 
     private void playShot() {
-        if (!(weapon.getItem() instanceof IGun)) return;
-        TimelessAPI.getGunDisplay(weapon).ifPresent(display -> {
-            ResourceLocation sound = display.getSounds(SoundManager.SHOOT_SOUND);
-            if (sound != null) SoundPlayManager.playClientSound(mc.player, sound, 0.8f, 1, 64);
-        });
+        LocalPlayer player = mc.player;
+        if (player == null || !(weapon.getItem() instanceof IGun gun)) return;
+        var data = TimelessAPI.getClientGunIndex(gun.getGunId(weapon)).map(ClientGunIndex::getGunData).orElse(null);
+        if (data == null || data.getFireSound() == null) return;
+
+        // TaCZ 1.2 changed getSounds' return type. Let each version resolve its own shot sound.
+        TimelessAPI.getGunDisplay(weapon).ifPresent(display -> SoundPlayManager.playShootSound(player, display, data));
     }
 
     public void drawWeapon(Camera camera) {
